@@ -30,12 +30,12 @@ fit_deseq2 <- function(ud, feats) {
 # attribute `linda_note`, which q4_unit() and q4_agreement() copy into every LinDA row's caveat. If nothing can
 # be left out, or the second run also stops, the error stays (the second one names what was left out).
 fit_linda <- function(ud, feats) {
-  first <- tryCatch(fit_linda_once(ud, feats), error = function(e) e)
+  first <- tryCatch(fit_linda_once(ud, feats), error = caught_error("Q4 LinDA, first attempt"))
   if (!inherits(first, "error")) return(first)
   floor_reads <- rule("R-LINDAFLOOR"); tot <- rowSums(ud$m[, feats, drop = FALSE]); low <- tot < floor_reads
   if (!any(low)) stop(first)
   ud2 <- ud_subset(ud, !low)
-  second <- tryCatch(fit_linda_once(ud2, feats), error = function(e) e)
+  second <- tryCatch(fit_linda_once(ud2, feats), error = caught_error("Q4 LinDA, second attempt without the lowest-depth samples"))
   if (inherits(second, "error")) stop(sprintf("LinDA stopped (%s); it was run again without the %d samples that have fewer than %g reads (R-LINDAFLOOR) and stopped again: %s",
                                               conditionMessage(first), sum(low), floor_reads, conditionMessage(second)), call. = FALSE)
   attr(second, "linda_note") <- sprintf("LinDA stopped on the full table (%s), so it was run again without the %d of %d samples that have fewer than %g reads over the tested features (rule R-LINDAFLOOR); those samples are not in this LinDA result",

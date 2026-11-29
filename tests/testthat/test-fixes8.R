@@ -140,7 +140,7 @@ test_that("8b (E2): the list of error catches is the one written here", {
       f <- e[[1]]
       if (identical(f, as.name("tryCatch")) || identical(f, as.name("try"))) {
         h <- paste(deparse(as.list(e)[["error"]]), collapse = " ")
-        k <- if (grepl("caught(_message)?[(]", h) || grepl("keep_message", h, fixed = TRUE)) "logged" else "not"
+        k <- if (grepl("caught(_message|_error)?[(]", h) || grepl("keep_message", h, fixed = TRUE)) "logged" else "not"
         if (is.null(found[[where]])) found[[where]] <<- c(logged = 0, not = 0)
         found[[where]][[k]] <<- found[[where]][[k]] + 1
       }

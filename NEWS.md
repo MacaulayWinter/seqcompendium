@@ -7,7 +7,8 @@ Not a release: the engine is not validated and no version is tagged.
 - The override check no longer accepts a method with fewer than 90 of its 100 calibration fits (rule `R-CALMIN`, rules
   version 2026-11-29.1). The figure 90 has no published source. `override.csv` records each method's successful fits.
 - `provenance/engine.yaml` records the commit the engine was installed from, or "not recorded".
-- Errors the engine catches around a fit or check that can change a result are listed in `provenance/errors.csv`.
+- Errors the engine catches around a fit or check that can change a result's status or the method used are listed in
+  `provenance/errors.csv`, also those from the simulation tasks, in task order.
   Whether this file stays byte-identical between runs has not been tested.
 - Q7 rows say when the prevalence screen left features out of the ranking they use.
 - Q2: skewness is taken from the fitted model's residuals. A skewed comparison with covariates in its model keeps the

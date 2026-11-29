@@ -38,14 +38,14 @@ calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
     return(list(skipped = sprintf("not run: reference group n = %d, fewer than %d (rule R-MINSIM)", nrow(ref), rule("R-MINSIM")), n_ref = nrow(ref)))
   ref <- ref[, colSums(ref) > 0, drop = FALSE]
   set.seed(seed_for(50))
-  midas <- tryCatch(suppressMessages(MIDASim::MIDASim.setup(ref, mode = "parametric")), error = function(e) conditionMessage(e))
+  midas <- tryCatch(suppressMessages(MIDASim::MIDASim.setup(ref, mode = "parametric")), error = caught_message("override simulator fit", sprintf("%s, %s, timepoint %s, block %s", u$layer, u$contrast, u$timepoint, u$block)))
   if (is.character(midas)) return(list(skipped = sprintf("not run: the simulator could not be fitted to the reference samples (%s)", midas), n_ref = nrow(ref)))
   fit <- list(midas = midas, ref = ref)
   base <- colMeans(ref / rowSums(ref)); base <- pmax(base, 1e-8); base <- base / sum(base)
   ratio <- if (is.null(ud$den)) NULL else (ud$den / ud$lib)[seq_along(u$ref_samples)]
   R <- simrep()
   # One simulated data set per task; each sets its own seed (simulate_unit), so the result does not depend on the number of workers (V-E10b).
-  one_rep <- function(r) {
+  one_rep_inner <- function(r) {
     rows <- list()
     planted <- r > R / 2
     seed <- seed_for(5000) + 1000L * unit_index + r
@@ -64,7 +64,11 @@ calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
     }
     rows
   }
-  rows <- unlist(par_map(seq_len(R), one_rep, cores, "calibration loop"), recursive = FALSE)
+  one_rep <- function(r) errors_hold(one_rep_inner(r))
+  tasks <- par_map(seq_len(R), one_rep, cores, "calibration loop")
+  where <- sprintf("override calibration, %s, %s, timepoint %s, block %s", u$layer, u$contrast, u$timepoint, u$block)
+  for (r in seq_along(tasks)) errors_replay(tasks[[r]]$notes, sprintf("%s, simulated data set %d", where, r))
+  rows <- unlist(lapply(tasks, function(t) t$value), recursive = FALSE)
   per_rep <- do.call(rbind, rows)
   for (i in which(per_rep$fit != "ok")) note_error("override calibration fit", sprintf("%s, %s, timepoint %s, block %s, %s, simulated data set %d", u$layer, u$contrast, u$timepoint, u$block, per_rep$method_id[i], per_rep$rep[i]), per_rep$message[i])
   per_rep$message <- NULL   # per_dataset.csv keeps its columns; the messages are in provenance/errors.csv
@@ -86,7 +90,7 @@ mde_unit <- function(sim, id, unit_index, cores = 1L) {
   nr <- max(1, simrep() %/% 2); J <- seq_along(MDE_FC)
   # One simulated data set per task, in fold-change then replicate order; each sets its own seed (V-E10b). A task returns a one-element list so that a missing power (NA) is a result, not a gap.
   tasks <- expand.grid(r = seq_len(nr), j = J)[, c("j", "r")]
-  one <- function(k) {
+  one_inner <- function(k) {
     j <- tasks$j[k]; r <- tasks$r[k]
     x <- simulate_unit(sim$fit, sim$base, sim$libs, sim$ratio, sim$n1, sim$n2, TRUE, seed = seed_for(9000) + 1000L * unit_index + 100L * j + r, fc = MDE_FC[j])
     feats <- prevalent(x$ud$m, x$ud$g); tr <- intersect(x$truth, feats); if (!length(tr)) return(list(NA_real_))
@@ -94,7 +98,10 @@ mde_unit <- function(sim, id, unit_index, cores = 1L) {
     ok <- is.finite(res$p); qq <- rep(NA_real_, nrow(res)); qq[ok] <- stats::p.adjust(res$p[ok], "BH")
     list(mean(tr %in% res$feature[!is.na(qq) & qq <= rule("R-FDR")]))
   }
-  vals <- vapply(par_map(seq_len(nrow(tasks)), one, cores, "minimum-detectable-effect loop"), function(z) z[[1]], 1)
+  one <- function(k) { h <- errors_hold(one_inner(k)); list(h$value[[1]], h$notes) }
+  done <- par_map(seq_len(nrow(tasks)), one, cores, "minimum-detectable-effect loop")
+  for (k in seq_along(done)) errors_replay(done[[k]][[2]], sprintf("minimum detectable effect, comparison %d, simulated data set %d", unit_index, k))
+  vals <- vapply(done, function(z) z[[1]], 1)
   pw <- vapply(J, function(j) mean(vals[tasks$j == j], na.rm = TRUE), 1)
   hit <- which(is.finite(pw) & pw >= 0.8)
   list(mde = if (length(hit)) log2(MDE_FC[min(hit)]) else NA_real_, power = pw,
@@ -160,7 +167,7 @@ mock_check <- function(layers, des, manifest_dir, ids) {
     ud <- list(m = round(m[o, , drop = FALSE]), g = g[o], den = NULL, lib = rowSums(m[o, , drop = FALSE]), samples = rownames(m)[o])
     feats <- prevalent(ud$m, ud$g)
     tst[[nm]] <- do.call(rbind, lapply(setdiff(ids, "D01"), function(id) {
-      r <- tryCatch(suppressMessages(suppressWarnings(FITS[[id]](ud, feats))), error = function(e) conditionMessage(e))
+      r <- tryCatch(suppressMessages(suppressWarnings(FITS[[id]](ud, feats))), error = caught_message("override mock check", sprintf("%s, %s", nm, id)))
       if (is.character(r)) return(data.frame(layer = nm, method_id = id, calls = NA, result = fit_failed_note(r)))
       ok <- is.finite(r$p); qq <- rep(NA_real_, nrow(r)); qq[ok] <- stats::p.adjust(r$p[ok], "BH")
       k <- sum(!is.na(qq) & qq <= rule("R-FDR"))

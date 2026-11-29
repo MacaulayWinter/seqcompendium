@@ -14,8 +14,9 @@ errors_start <- function(out) {
 errors_stop <- function() { .errors$path <- NULL; invisible(NULL) }
 
 note_error <- function(place, context = "", message = "") {
-  if (is.null(.errors$path)) return(invisible(NULL))
   one <- function(x) gsub("[[:space:]]+", " ", trimws(paste(x, collapse = " ")))
+  if (!is.null(.errors$held)) { .errors$held[[length(.errors$held) + 1]] <- list(place = place, context = one(context), message = message); return(invisible(NULL)) }
+  if (is.null(.errors$path)) return(invisible(NULL))
   utils::write.table(data.frame(place = one(place), context = one(context), message = one(message)), .errors$path,
                      append = TRUE, sep = ",", row.names = FALSE, col.names = FALSE, qmethod = "double", fileEncoding = "UTF-8")
   invisible(NULL)
@@ -26,3 +27,16 @@ caught <- function(place, context = "", value = NULL) {
   force(value)
   function(e) { note_error(place, context, conditionMessage(e)); value }
 }
+
+# The same, for a catch that uses the message as its value, or passes the error on.
+caught_message <- function(place, context = "") function(e) { note_error(place, context, conditionMessage(e)); conditionMessage(e) }
+caught_error <- function(place, context = "") function(e) { note_error(place, context, conditionMessage(e)); e }
+
+# Tasks that may run in forked workers must not write to the file themselves: their notes are held, returned with
+# the task's result and written by the parent in task order, so the file is the same for any number of cores.
+errors_hold <- function(expr) {
+  old <- .errors$held; .errors$held <- list(); on.exit(.errors$held <- old)
+  value <- expr
+  list(value = value, notes = .errors$held)
+}
+errors_replay <- function(notes, prefix = "") for (n in notes) note_error(n$place, paste(c(prefix, n$context)[nzchar(c(prefix, n$context))], collapse = ", "), n$message)
