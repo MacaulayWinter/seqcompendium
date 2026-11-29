@@ -4,6 +4,10 @@
 q <- function(x) paste(sprintf("`%s`", x), collapse = ", ")
 
 ENGINE_VERSION <- function() as.character(utils::packageVersion("seqcompendium"))
+# The commit the installed package came from, as ./configure wrote it at installation.
+engine_commit <- function(f = system.file("COMMIT", package = "seqcompendium")) {
+  if (nzchar(f) && file.exists(f)) trimws(readLines(f, n = 1, warn = FALSE)) else "not recorded"
+}
 
 # Cells that mean "no value" (the same list as seq-triage's study_metadata.R).
 EMPTY <- c("", "na", "n/a", "nan", "null", "none", "missing", ".", "-", "--")

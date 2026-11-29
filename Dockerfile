@@ -23,6 +23,8 @@ RUN Rscript -e "install.packages('renv', repos = 'https://p3m.dev/cran/__linux__
  && Rscript -e "options(renv.config.ppm.enabled = TRUE, Ncpus = 4); renv::restore(lockfile = '/opt/seqcompendium-renv.lock', library = .libPaths()[1], prompt = FALSE)" \
  && Rscript -e "for (p in c('DESeq2', 'ANCOMBC', 'ALDEx2', 'MicrobiomeStat', 'DivNet', 'mvabund', 'vegan', 'iNEXT', 'lefser', 'decontam', 'fgsea', 'rmarkdown', 'testthat')) loadNamespace(p)"
 
+# The commit the image is built from, recorded in every run's provenance (the image has no .git): --build-arg SEQCOMPENDIUM_COMMIT=<sha>
+ARG SEQCOMPENDIUM_COMMIT=""
 COPY . /opt/seqcompendium
 RUN R CMD INSTALL --no-test-load /opt/seqcompendium \
  && Rscript -e "library(seqcompendium); cat('seqcompendium', as.character(packageVersion('seqcompendium')), 'installed\n')"

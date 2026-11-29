@@ -7,7 +7,8 @@
 #   S  pooled over every study sample of the layer (controls are never counted)
 # It always reports (01_profile/prevalence_screen.csv, prevalence_screen_decision.csv, a paragraph in the report). It proposes in words.
 # It leaves features out of a comparison's Q4 tests by default only in the narrow case of criterion 6, always listed (prevalence_screen_removed.csv)
-# and named in a caveat on every Q4 row of the comparison, and it can be switched off (`screen = "report"` or `"off"` in run_compendium()).
+# and named in a caveat on every Q4 row of the comparison and on its Q7 rows (Q7 ranks only the features Q4 tested, so the screen
+# reaches Q7 too), and it can be switched off (`screen = "report"` or `"off"` in run_compendium()).
 
 # Names of the three modes; "default" reports and applies where criterion 6 holds, "report" never applies, "off" does nothing.
 SCREEN_MODES <- c("default", "report", "off")
@@ -104,11 +105,15 @@ screen_unit_key <- function(u) paste(unlist(unit_key(u)), collapse = "\r")
 screen_caveat <- function(n_left_out) sprintf("the prevalence screen left %d feature(s) out of this comparison's tests: they pass the engine's own prevalence rule but are present in fewer than %g%% of all study samples of the layer (rule R-SCREENAPPLYCUT; listed in 01_profile/prevalence_screen_removed.csv; switch off with screen = \"report\" or \"off\")",
                                               n_left_out, 100 * rule("R-SCREENAPPLYCUT"))
 
+# The caveat on a comparison's Q7 rows: the set test ranks Q4's results, so features the screen left out are not in it.
+screen_set_caveat <- function(n_left_out) sprintf("the prevalence screen left %d feature(s) out of this comparison's Q4 tests, so they are not in the ranking this set test uses (listed in 01_profile/prevalence_screen_removed.csv; switch off with screen = \"report\" or \"off\")", n_left_out)
+add_screen_caveat <- function(r, dropped) { if (length(dropped)) r$caveat <- rep(screen_set_caveat(length(dropped)), nrow(r)); r }
+
 # The paragraph of the report (a part of section 4): what the screen saw, what it proposes, whether it left anything out.
 screen_report_lines <- function(scr) {
   if (is.null(scr) || is.null(scr$decision) || !nrow(scr$decision)) return(character(0))   # no testable count comparison: nothing to say
   d <- scr$decision; r <- scr$rows
-  lines <- c("**Prevalence screen** (`01_profile/prevalence_screen.csv`, `01_profile/prevalence_screen_decision.csv`). Before Q4 each count table is looked at once: how many features each prevalence cut keeps depending on which samples the share is counted over (the engine's own rule, the comparison's analysed samples pooled, or every study sample pooled), and the near-empty samples. It proposes in words; it leaves features out only in the narrow case described in the rules (R-SCREENSENS, R-SCREENSHARE), and says so here and in a caveat on every Q4 row it touched. It can be switched off with `screen = \"report\"` or `\"off\"`.", "")
+  lines <- c("**Prevalence screen** (`01_profile/prevalence_screen.csv`, `01_profile/prevalence_screen_decision.csv`). Before Q4 each count table is looked at once: how many features each prevalence cut keeps depending on which samples the share is counted over (the engine's own rule, the comparison's analysed samples pooled, or every study sample pooled), and the near-empty samples. It proposes in words; it leaves features out only in the narrow case described in the rules (R-SCREENSENS, R-SCREENSHARE), and says so here and in a caveat on every Q4 row it touched and on that comparison's Q7 rows. It can be switched off with `screen = \"report\"` or `\"off\"`.", "")
   for (i in seq_len(nrow(d))) {
     x <- d[i, ]; near <- r$value[r$item == "near_empty_samples" & r$layer == x$layer & r$scope == "layer"]
     lines <- c(lines, sprintf("- %s, %s at timepoint %s, block %s: %s. %s%s", x$layer, x$contrast, x$timepoint, x$block, x$proposal,

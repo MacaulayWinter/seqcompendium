@@ -53,18 +53,21 @@ calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
     feats <- prevalent(sim$ud$m, sim$ud$g)
     for (id in ids) {
       if (id == "D01" && is.null(sim$ud$den)) next
-      res <- tryCatch(suppressMessages(suppressWarnings(FITS[[id]](sim$ud, fit_features(id, sim$ud$m, sim$ud$g, feats)))), error = function(e) NULL)
-      if (is.null(res)) { rows[[length(rows) + 1]] <- data.frame(method_id = id, rep = r, seed = seed, planted = planted, calls = NA, false_calls = NA, true_calls = NA, n_planted = length(sim$truth), fit = "failed"); next }
+      keep_message <- function(e) structure(list(message = conditionMessage(e)), class = "kept_error")
+      res <- tryCatch(suppressMessages(suppressWarnings(FITS[[id]](sim$ud, fit_features(id, sim$ud$m, sim$ud$g, feats)))), error = keep_message)
+      if (is.null(res) || inherits(res, "kept_error")) { rows[[length(rows) + 1]] <- data.frame(method_id = id, rep = r, seed = seed, planted = planted, calls = NA, false_calls = NA, true_calls = NA, n_planted = length(sim$truth), fit = "failed", message = if (is.null(res)) "the fit returned nothing" else res$message); next }
       ok <- is.finite(res$p); qq <- rep(NA_real_, nrow(res)); qq[ok] <- stats::p.adjust(res$p[ok], "BH")
       call <- res$feature[!is.na(qq) & qq <= rule("R-FDR")]
       rows[[length(rows) + 1]] <- data.frame(method_id = id, rep = r, seed = seed, planted = planted, calls = length(call),
                                              false_calls = sum(!call %in% sim$truth), true_calls = sum(call %in% sim$truth),
-                                             n_planted = sum(sim$truth %in% feats), fit = "ok")
+                                             n_planted = sum(sim$truth %in% feats), fit = "ok", message = "")
     }
     rows
   }
   rows <- unlist(par_map(seq_len(R), one_rep, cores, "calibration loop"), recursive = FALSE)
   per_rep <- do.call(rbind, rows)
+  for (i in which(per_rep$fit != "ok")) note_error("override calibration fit", sprintf("%s, %s, timepoint %s, block %s, %s, simulated data set %d", u$layer, u$contrast, u$timepoint, u$block, per_rep$method_id[i], per_rep$rep[i]), per_rep$message[i])
+  per_rep$message <- NULL   # per_dataset.csv keeps its columns; the messages are in provenance/errors.csv
   summ <- do.call(rbind, lapply(split(per_rep, per_rep$method_id), function(d) {
     ok <- d[d$fit == "ok", ]
     data.frame(method_id = d$method_id[1], datasets = nrow(d), failed_fits = sum(d$fit != "ok"),
@@ -99,18 +102,28 @@ mde_unit <- function(sim, id, unit_index, cores = 1L) {
               else sprintf("no fold change up to %s reached power 0.8 on simulated data", max(MDE_FC)))
 }
 
+# The fewest successful fits for a method to be calibrated: R-CALMIN of R-SIMREP, as the same share when a test
+# runs fewer simulated data sets.
+calib_need <- function(datasets) ceiling(rule("R-CALMIN") * datasets / rule("R-SIMREP"))
+successful_fits_text <- function(summary) paste(sprintf("%s %d of %d", summary$method_id, as.integer(summary$datasets - summary$failed_fits), as.integer(summary$datasets)), collapse = "; ")
+too_few_fits <- function(summary) if (all(c("datasets", "failed_fits") %in% names(summary))) summary$datasets - summary$failed_fits < calib_need(summary$datasets) else rep(FALSE, nrow(summary))
+
 # The decision (design 5.3 step 4, C13): keep the default if its simulated
 # FDR is within R-CAL x R-FDR; otherwise the first method in priority order
 # that is; otherwise keep the default with a caveat. A method that failed the
-# mock test cannot be chosen.
+# mock test cannot be chosen, and neither can one with too few successful fits
+# (R-CALMIN): it is not calibrated, whatever its false discovery rate.
 decide_override <- function(summary, default_id, mock_failed = character(0)) {
   limit <- rule("R-CAL") * rule("R-FDR")
-  pass <- function(id) { f <- summary$fdr[summary$method_id == id]; length(f) == 1 && is.finite(f) && f <= limit && !id %in% mock_failed }
+  few <- summary$method_id[too_few_fits(summary)]
+  pass <- function(id) { f <- summary$fdr[summary$method_id == id]; length(f) == 1 && is.finite(f) && f <= limit && !id %in% c(mock_failed, few) }
   if (pass(default_id)) return(list(final = default_id, decision = "kept", caveat = ""))
   cat <- catalogue(); pr <- cat[cat$id %in% summary$method_id & nzchar(cat$priority), c("id", "priority")]
   pr <- pr[order(as.integer(pr$priority)), "id"]
   for (id in setdiff(pr, default_id)) if (pass(id)) return(list(final = id, decision = "switched", caveat = ""))
-  list(final = default_id, decision = "kept, none calibrated", caveat = "no method was calibrated on simulated data like yours")
+  caveat <- "no method was calibrated on simulated data like yours"
+  if (length(few)) caveat <- sprintf("%s (successful fits: %s; at least %s needed, rule R-CALMIN)", caveat, successful_fits_text(summary), paste(unique(calib_need(summary$datasets)), collapse = " or "))
+  list(final = default_id, decision = "kept, none calibrated", caveat = caveat)
 }
 
 # Step 0, the mock check (C23; CLAUDE.md D19a). Recovery needs a known
@@ -176,7 +189,8 @@ run_override <- function(units, layers, choices, considered, des, bundle_dir, co
       dec[[i]] <- cbind(key, default_id = ch$final_id, final_id = ch$final_id, decision = x$skipped, n_reference = x$n_ref,
                         default_fdr = NA, limit = rule("R-CAL") * rule("R-FDR"), datasets = 0,
                         caveat = sprintf("the default could not be checked on simulated data from your controls (%s); it was kept on the strength of published benchmarks only", sub("^not run: ", "", x$skipped)),
-                        mde_log2 = NA_real_, mde_note = sprintf("not available: no simulation (%s)", sub("^not run: ", "", x$skipped)))
+                        mde_log2 = NA_real_, mde_note = sprintf("not available: no simulation (%s)", sub("^not run: ", "", x$skipped)),
+                        successful_fits = NA_character_, default_ok_fits = NA_integer_, fits_needed = NA_integer_)
       next
     }
     d <- decide_override(x$summary, ch$final_id, mk$failed)
@@ -185,7 +199,10 @@ run_override <- function(units, layers, choices, considered, des, bundle_dir, co
     md <- if (d$final %in% names(FITS)) mde_unit(x$sim, d$final, i, cores) else list(mde = NA_real_, note = "not available: no simulation for this method")
     dec[[i]] <- cbind(key, default_id = ch$final_id, final_id = d$final, decision = d$decision, n_reference = x$n_ref,
                       default_fdr = x$summary$fdr[x$summary$method_id == ch$final_id], limit = rule("R-CAL") * rule("R-FDR"),
-                      datasets = simrep(), caveat = d$caveat, mde_log2 = md$mde, mde_note = md$note)
+                      datasets = simrep(), caveat = d$caveat, mde_log2 = md$mde, mde_note = md$note,
+                      successful_fits = successful_fits_text(x$summary),
+                      default_ok_fits = as.integer(sum((x$summary$datasets - x$summary$failed_fits)[x$summary$method_id == ch$final_id])),
+                      fits_needed = as.integer(calib_need(simrep())))
   }
   bind <- bind_rows
   list(decisions = bind(dec), calibration = bind(cal), per_rep = bind(reps), mock = mk)

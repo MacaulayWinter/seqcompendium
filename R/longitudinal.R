@@ -75,8 +75,8 @@ q2_long <- function(lus, q2_per_sample, des) {
       dat <- data.frame(h = h, time = lu$time, g = lu$g, subject = lu$subject)
       if (!is.null(adj$cov)) dat <- cbind(dat, adj$cov)
       dat <- dat[ok, ]
-      fA <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "time + time:g + (1 | subject)")), dat)), error = function(e) NULL)
-      fB <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "g + g:time + (1 | subject)")), dat)), error = function(e) NULL)
+      fA <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "time + time:g + (1 | subject)")), dat)), error = caught("Q2 mixed model, group contrasts", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq)))
+      fB <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "g + g:time + (1 | subject)")), dat)), error = caught("Q2 mixed model, change contrasts", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq)))
       if (is.null(fA) || is.null(fB)) next
       res <- stats::residuals(fA); sk <- if (stats::sd(res) > 0) mean(res^3) / stats::sd(res)^3 else 0
       fail <- abs(sk) > rule("R-SKEW")
@@ -137,18 +137,18 @@ paired_values <- function(v, lu, ok, l, t) {
 
 fit_glmm_nb <- function(dat, form, zi = FALSE) {
   tryCatch(suppressWarnings(suppressMessages(glmmTMB::glmmTMB(form, data = dat, family = glmmTMB::nbinom2(), ziformula = if (zi) ~1 else ~0))),
-           error = function(e) NULL)
+           error = caught("mixed model fit (glmmTMB)", paste(deparse(form), collapse = " ")))
 }
 glmm_coefs <- function(fit) {
   if (is.null(fit)) return(NULL)
-  co <- tryCatch(summary(fit)$coefficients$cond, error = function(e) NULL)
+  co <- tryCatch(summary(fit)$coefficients$cond, error = caught("mixed model coefficients"))
   if (is.null(co) || any(!is.finite(co[, 2]))) NULL else co
 }
 
 check_glmm <- function(fit, k) {
   if (is.null(fit)) return(list(failed = TRUE, why = "the mixed model did not converge"))
   # A check that cannot run counts as failed, with the reason; it never stops the run (CLAUDE.md D32).
-  sim <- tryCatch(suppressMessages(DHARMa::simulateResiduals(fit, n = 250, seed = seed_for(2000 + k), plot = FALSE)), error = function(e) NULL)
+  sim <- tryCatch(suppressMessages(DHARMa::simulateResiduals(fit, n = 250, seed = seed_for(2000 + k), plot = FALSE)), error = caught("mixed model residual check simulation", k))
   if (is.null(sim)) return(list(failed = TRUE, why = "the residual check could not run (the model's simulations were invalid)"))
   pu <- DHARMa::testUniformity(sim, plot = FALSE)$p.value; pd <- DHARMa::testDispersion(sim, plot = FALSE)$p.value
   pz <- DHARMa::testZeroInflation(sim, plot = FALSE)$p.value; a <- rule("R-DIAGP")
@@ -241,8 +241,8 @@ q4_long <- function(lus, layers, des, choices) {
           prev.filter = 0, mean.abund.filter = 0, max.abund.filter = 0))))
         o$output
       }
-      oA <- tryCatch(fl(paste("~", ct, "time + time:g + (1 | subject)")), error = function(e) NULL)
-      oB <- tryCatch(fl(paste("~", ct, "g + g:time + (1 | subject)")), error = function(e) NULL)
+      oA <- tryCatch(fl(paste("~", ct, "time + time:g + (1 | subject)")), error = caught("Q4 LinDA with a subject random effect, group contrasts", sprintf("%s, %s", lu$layer, lu$predictor)))
+      oB <- tryCatch(fl(paste("~", ct, "g + g:time + (1 | subject)")), error = caught("Q4 LinDA with a subject random effect, change contrasts", sprintf("%s, %s", lu$layer, lu$predictor)))
       ud <- list(m = m, g = interaction(lu$g, lu$time), den = NULL, lib = rowSums(m), samples = lu$samples, cov = NULL)
       cks <- do.call(rbind, lapply(feats, function(f) check_lm_clr(ud, f)))
       cr <- chance_failure_rate(ud, feats, FALSE)
@@ -296,7 +296,7 @@ long_feature_rows <- function(lu, f, m, co, rung, cav, mid, unit, adj, failed, s
       role <- if (rung == 0) "default" else "fallback rung 1"; id <- if (rung == 0) mid else if (linda) "K01" else "R02mm"
     } else {
       if (linda || rung >= 1) {
-        tt <- tryCatch(stats::t.test(z[b], z[a]), error = function(e) NULL)
+        tt <- tryCatch(stats::t.test(z[b], z[a]), error = caught("Q4 fallback test at a timepoint", f))
         e <- mean(z[b]) - mean(z[a]); se <- if (is.null(tt)) NA else tt$stderr; p <- if (is.null(tt)) NA else tt$p.value
         id <- if (linda) "K01" else "K04"; role <- sprintf("fallback rung %d", if (linda) 1 else 2)
         if (!linda) { set.seed(seed_for(48)); obs <- e; ab <- c(which(a), which(b)); perm <- replicate(rule("R-PERM"), { s <- sample(ab); mean(z[s[seq_len(sum(b))]]) - mean(z[s[-seq_len(sum(b))]]) })
@@ -328,7 +328,7 @@ long_change_rows <- function(lu, f, m, co, rung, cav, mid, adj, linda = FALSE, n
       id <- if (rung == 0) mid else "R02mm"; role <- if (rung == 0) "default" else "fallback rung 1"
     } else if (nrow(pr) >= 2) {
       dlt <- pr$b - pr$a; e <- mean(dlt); se <- stats::sd(dlt) / sqrt(length(dlt))
-      if (linda) { p <- tryCatch(stats::t.test(dlt)$p.value, error = function(e) NA); id <- "K01p"; role <- "fallback rung 1" }
+      if (linda) { p <- tryCatch(stats::t.test(dlt)$p.value, error = caught("Q6 fallback paired test", f, value = NA)); id <- "K01p"; role <- "fallback rung 1" }
       else { set.seed(seed_for(49)); perm <- replicate(rule("R-PERM"), mean(dlt * sample(c(-1, 1), length(dlt), TRUE)))
              p <- (1 + sum(abs(perm) >= abs(e) - 1e-12)) / (rule("R-PERM") + 1); id <- "K04p"; role <- "fallback rung 2" }
     } else next

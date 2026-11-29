@@ -8,3 +8,5 @@ seqcompendium_*.tar.gz
 /compendium/
 /scratch/
 .DS_Store
+# Written at installation by ./configure
+/inst/COMMIT

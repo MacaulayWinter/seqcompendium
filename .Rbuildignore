@@ -8,3 +8,4 @@
 ^validation$
 ^tests/check_preregistration\.sh$
 ^renv\.lock$
+^inst/COMMIT$

@@ -70,7 +70,8 @@ test_that("8b (E2): errors.csv is written with its header, takes one row per cau
 
 test_that("8b (E2): a swallowed fitting error now leaves its message (Welch on CLR with no variation)", {
   o <- errlog(); on.exit(errors_stop())
-  m <- matrix(5, 6, 2, dimnames = list(sprintf("s%d", 1:6), c("f1", "f2")))
+  # Every sample the same, and not zero after the log-ratio (a mean of exactly zero gives NaN, not an error).
+  m <- matrix(rep(c(5, 50), each = 6), 6, 2, dimnames = list(sprintf("s%d", 1:6), c("f1", "f2")))
   r <- fit_welch_clr(list(m = m, g = factor(rep(c("a", "b"), each = 3), levels = c("a", "b"))), "f1")
   expect_true(is.na(r$p))
   x <- read_errors(o); expect_equal(x$place, "Q4 Welch test on CLR"); expect_equal(x$context, "f1"); expect_match(x$message, "constant")
@@ -83,13 +84,15 @@ CATCHES <- list(
   "longitudinal.R fit_glmm_nb"          = c(logged = 1, not = 0),
   "longitudinal.R glmm_coefs"           = c(logged = 1, not = 0),
   "longitudinal.R check_glmm"           = c(logged = 1, not = 0),
-  "longitudinal.R q4_long"              = c(logged = 3, not = 1),   # not: the GEE agreement fit
+  "longitudinal.R q4_long"              = c(logged = 2, not = 0),
+  "longitudinal.R long_feature_rows"    = c(logged = 1, not = 0),
+  "longitudinal.R long_agreement"       = c(logged = 0, not = 1),   # agreement only (GEE)
   "longitudinal.R long_change_rows"     = c(logged = 1, not = 0),
   "longitudinal.R change_agreement_alpha" = c(logged = 0, not = 1), # agreement only (GAMM)
   "loo.R loo_q2_snapshot"               = c(logged = 0, not = 1),   # leave-one-out: changes stability, not a status or a method
   "loo.R loo_q4_snapshot"               = c(logged = 0, not = 2),
   "loo.R loo_q7"                        = c(logged = 0, not = 1),
-  "loo.R loo_long"                      = c(logged = 0, not = 1),
+  "loo.R long_refit"                    = c(logged = 0, not = 1),
   "override.R calibrate_unit"           = c(logged = 1, not = 1),   # not: the simulator fit, whose message is already in the decision
   "override.R mde_unit"                 = c(logged = 0, not = 1),   # minimum detectable effect
   "override.R mock_check"               = c(logged = 0, not = 1),   # message already in the mock table
@@ -103,8 +106,7 @@ CATCHES <- list(
   "q4.R describe_lefse"                 = c(logged = 0, not = 1),   # describe-only
   "questions.R q3_composition"          = c(logged = 1, not = 0),
   "questions.R q2_agreement"            = c(logged = 0, not = 2),   # agreement only
-  "parallel.R cgroup_ram_gb"            = c(logged = 0, not = 1),   # asking the machine about itself, not a fit
-  "parallel.R available_ram_gb"         = c(logged = 0, not = 2),
+  "parallel.R available_ram_gb"         = c(logged = 0, not = 3),   # asking the machine about itself, not a fit
   "parallel.R peak_rss_gb"              = c(logged = 0, not = 1),
   "run.R write_provenance"              = c(logged = 0, not = 1))
 
@@ -121,8 +123,11 @@ test_that("8b (E2): the list of error catches is the one written here", {
         if (is.null(found[[where]])) found[[where]] <<- c(logged = 0, not = 0)
         found[[where]][[k]] <<- found[[where]][[k]] + 1
       }
-      for (i in seq_along(e)) if (!identical(e[[i]], quote(expr = ))) walk(e[[i]], where)
-    } else if (is.pairlist(e)) for (x in as.list(e)) if (!identical(x, quote(expr = ))) walk(x, where)
+    }
+    if (is.call(e) || is.pairlist(e)) {
+      ch <- as.list(e)   # an empty argument, as in x[, 1], is the empty symbol and cannot be passed on
+      for (i in seq_along(ch)) if (!(is.symbol(ch[[i]]) && !nzchar(as.character(ch[[i]])))) walk(ch[[i]], where)
+    }
   }
   for (file in list.files(file.path(src, "R"), full.names = TRUE)) {
     if (basename(file) == "errors.R") next
