@@ -9,7 +9,8 @@ Not a release: the engine is not validated and no version is tagged.
 - `provenance/engine.yaml` records the commit the engine was installed from, or "not recorded".
 - Errors the engine catches around a fit or check that can change a result's status or the method used are listed in
   `provenance/errors.csv`, also those from the simulation tasks, in task order.
-  Whether this file stays byte-identical between runs has not been tested.
+  `errors.csv` identity checked on 6 rows from one catch
+  (run twice, and with 1 and 2 cores); not shown for other catches.
 - Q7 rows say when the prevalence screen left features out of the ranking they use.
 - Q2: skewness is taken from the fitted model's residuals. A skewed comparison with covariates in its model keeps the
   adjusted model, is marked `default, check failed (skewed residuals)` and cannot be tier 1. A skewed comparison
