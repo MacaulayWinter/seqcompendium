@@ -77,6 +77,27 @@ test_that("8b (E2): a swallowed fitting error now leaves its message (Welch on C
   x <- read_errors(o); expect_equal(x$place, "Q4 Welch test on CLR"); expect_equal(x$context, "f1"); expect_match(x$message, "constant")
 })
 
+test_that("8b (E2): notes made inside a calibration task are held and written afterwards, in task order", {
+  o <- errlog(); on.exit(errors_stop())
+  task <- function(i) errors_hold({ note_error("inside", i, "boom"); i * 2 })
+  got <- lapply(1:3, task)
+  expect_equal(nrow(read_errors(o)), 0)                     # nothing written from inside a task
+  expect_equal(vapply(got, function(g) g$value, 1), c(2, 4, 6))
+  for (i in c(1, 2, 3)) errors_replay(got[[i]]$notes, sprintf("set %d", i))
+  x <- read_errors(o); expect_equal(x$context, c("set 1, 1", "set 2, 2", "set 3, 3")); expect_equal(x$message, rep("boom", 3))
+  # Holding ends with the task, also when it stops.
+  try(errors_hold(stop("x")), silent = TRUE); note_error("after", "", "written"); expect_equal(utils::tail(read_errors(o)$place, 1), "after")
+})
+
+test_that("8b (E2): the handler for a message used as a value keeps it too, and an error passed on is kept first", {
+  o <- errlog(); on.exit(errors_stop())
+  v <- tryCatch(stop("bad reference"), error = caught_message("simulator"))
+  expect_identical(v, "bad reference")
+  m <- matrix(1, 4, 1, dimnames = list(sprintf("s%d", 1:4), "f1"))
+  expect_error(fit_linda(list(m = m, g = factor(c("a", "a", "b", "b")), samples = rownames(m), cov = NULL), "not_a_feature"))
+  x <- read_errors(o); expect_equal(x$place, c("simulator", "Q4 LinDA, first attempt")); expect_true(all(nzchar(x$message)))
+})
+
 # Every error catch in R/, by function: TRUE keeps its message in errors.csv; FALSE does not, for the reason given.
 # A new or moved catch fails this test until it is listed here.
 CATCHES <- list(
@@ -93,11 +114,11 @@ CATCHES <- list(
   "loo.R loo_q4_snapshot"               = c(logged = 0, not = 2),
   "loo.R loo_q7"                        = c(logged = 0, not = 1),
   "loo.R long_refit"                    = c(logged = 0, not = 1),
-  "override.R calibrate_unit"           = c(logged = 1, not = 1),   # not: the simulator fit, whose message is already in the decision
+  "override.R calibrate_unit"           = c(logged = 2, not = 0),   # the fits, and the simulator fit (it decides whether a method can be switched)
   "override.R mde_unit"                 = c(logged = 0, not = 1),   # minimum detectable effect
-  "override.R mock_check"               = c(logged = 0, not = 1),   # message already in the mock table
+  "override.R mock_check"               = c(logged = 1, not = 0),   # a method whose mock test errored stays choosable
   "q2.R q2_alpha"                       = c(logged = 1, not = 0),
-  "q4.R fit_linda"                      = c(logged = 0, not = 2),   # errors are passed on, with their message
+  "q4.R fit_linda"                      = c(logged = 2, not = 0),   # a first error leads to a retry that changes the result
   "q4.R fit_welch_clr"                  = c(logged = 1, not = 0),
   "q4.R fit_zinb"                       = c(logged = 1, not = 0),
   "q4.R check_nb"                       = c(logged = 2, not = 0),
@@ -119,7 +140,7 @@ test_that("8b (E2): the list of error catches is the one written here", {
       f <- e[[1]]
       if (identical(f, as.name("tryCatch")) || identical(f, as.name("try"))) {
         h <- paste(deparse(as.list(e)[["error"]]), collapse = " ")
-        k <- if (grepl("caught(", h, fixed = TRUE) || grepl("keep_message", h, fixed = TRUE)) "logged" else "not"
+        k <- if (grepl("caught(_message)?[(]", h) || grepl("keep_message", h, fixed = TRUE)) "logged" else "not"
         if (is.null(found[[where]])) found[[where]] <<- c(logged = 0, not = 0)
         found[[where]][[k]] <<- found[[where]][[k]] + 1
       }
