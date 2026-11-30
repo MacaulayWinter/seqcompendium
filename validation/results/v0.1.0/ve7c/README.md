@@ -45,3 +45,12 @@ representative sequences matched an engine feature; the Wallen paper and its cod
 2026-11-30 for the same three kinds of fault (misread reference value, different feature level, different method); none was found in what could be checked; for V-E7(b)
 the paper's feature level is inferred and its method settings were not verified, and for V4 only the saved tables could be checked
 (limits recorded with each).
+
+### Update, 2026-11-30 (after Wallen's scripts were read)
+
+Seven of Wallen's analysis scripts (GitHub `zwallen/Wallen_DAMethodCompare_2021`, as deposited on 2026-11-30, read as web pages with the user's approval) were read after the note above was written. Where they differ, this update replaces the note's wording. Still no recorded line, verdict or outcome changes; this is diagnostic only.
+
+- Item 2: the merge to genus is in the scripts (`tax_glom` at genus level, then a 10% prevalence filter over all samples, then each test). It is no longer only inferred from the files.
+- Item 1: "-" marks a genus that LEfSe did not call, that has no LDA score, or whose BH-adjusted p is above 0.05. Wallen's own data set 1 summary code counts only the numeric values (32). So Wallen's LEfSe count includes a BH step that the engine's lefser does not have: 63 against 32 differs in selection rule as well as in feature level. How many genera the BH step removed cannot be read from the file.
+- Wilcoxon on CLR: Wallen computed CLR after the filter, over the retained genera, with pseudocount 1, and tested with Kruskal-Wallis. The engine computes CLR over all features with pseudocount 0.5.
+- The note's "Not checked" line now reads: the Wallen paper, the data set 2 summary script and the other method scripts. The scripts as deposited today may differ from those that produced the published tables.
