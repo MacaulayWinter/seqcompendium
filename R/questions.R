@@ -83,6 +83,7 @@ q3_composition <- function(units, layers, des = NULL) {
                       cbind(key, method_id = "B17", role = "describe_only", stat = NA, p = NA,
                             note = sprintf("SIMPER top contributors: %s (picks variable features, not differing ones)", paste(utils::head(rownames(sp), 3), collapse = ", "))))
     pc <- stats::cmdscale(d, k = 2, eig = TRUE); ev <- pc$eig; pos <- sum(ev[ev > 0])   # robust Aitchison need not be Euclidean
+    if (!is.finite(bp)) res[[i]]$caveat <- paste(c(res[[i]]$caveat[nzchar(res[[i]]$caveat)], "spread could not be tested (betadisper gave no p-value)"), collapse = "; ")
     # The picture needs two axes. With fewer (for example, identical samples)
     # it is left out and the comparison's row says so.
     if (ncol(pc$points) < 2) {

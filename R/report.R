@@ -255,7 +255,10 @@ override_sentence <- function(d) {
   where <- sprintf("For %s at timepoint %s, block %s", d$contrast, d$timepoint, d$block)
   short <- !is.null(d$default_ok_fits) && !is.na(d$default_ok_fits) && d$default_ok_fits < d$fits_needed
   few <- if (short) sprintf("the default could not be calibrated (only %d of %d fits succeeded; at least %d needed, rule R-CALMIN)", d$default_ok_fits, d$datasets, d$fits_needed) else ""
-  if (d$datasets == 0) sprintf("%s: the default method could not be checked on simulated data from your controls, because the control group has n = %d (fewer than %d). The default was kept on the strength of published benchmarks only.", where, d$n_reference, rule("R-MINSIM"))
+  # A simulator that failed is named as the reason; the control group was large enough.
+  if (d$datasets == 0 && isTRUE(grepl("could not be fitted|could be simulated", d$decision)))
+    sprintf("%s: the default method could not be checked on simulated data from your controls (%s). The default was kept on the strength of published benchmarks only.", where, sub("^not run: ", "", d$decision))
+  else if (d$datasets == 0) sprintf("%s: the default method could not be checked on simulated data from your controls, because the control group has n = %d (fewer than %d). The default was kept on the strength of published benchmarks only.", where, d$n_reference, rule("R-MINSIM"))
   else if (d$decision == "kept") sprintf("%s: on %d simulated data sets made from your %d control samples, this method's false discovery rate was %.2f (limit %.2f), so the default was kept.", where, d$datasets, d$n_reference, d$default_fdr, d$limit)
   else if (d$decision == "switched" && short) sprintf("%s: on %d simulated data sets made from your %d control samples, %s, so the engine switched to %s, the first method in the pre-written priority order that passed.", where, d$datasets, d$n_reference, few, METHOD_NAMES[[d$final_id]])
   else if (d$decision == "switched") sprintf("%s: on %d simulated data sets made from your %d control samples, the default's false discovery rate was %.2f (limit %.2f), so the engine switched to %s, the first method in the pre-written priority order that passed.", where, d$datasets, d$n_reference, d$default_fdr, d$limit, METHOD_NAMES[[d$final_id]])

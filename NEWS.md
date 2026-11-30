@@ -2,13 +2,21 @@
 
 Not a release: the engine is not validated and no version is tagged.
 
-## Fix (approved 2026-11-29)
+## Fixes (approved 2026-11-29 and 2026-11-30)
 
 - Q3 no longer stops the whole run when samples in a comparison have identical make-up. A comparison whose distances
   give fewer than two axes gets no ordination (picture), and its row, the leads table and the report say so. Where
-  betadisper has no p-value, spread is not taken to differ and PERMANOVA stays the primary. Rules version unchanged.
-- Limits: tested on invented bundles with every distance zero. The one-axis case has no test of its own. A second axis
-  made only of rounding noise is still drawn.
+  betadisper has no p-value, the row says spread could not be tested and PERMANOVA stays the primary.
+- A data set the simulator (MIDASim) cannot make, in the override check or the minimum-effect runs, counts as a failed
+  fit, is listed in `provenance/errors.csv` and the run carries on. With fewer data sets simulated than R-CALMIN
+  allows, the check reads "not run" with the simulator's message and the default is kept with that caveat. Any other
+  error still stops the run. The report names the simulator, not the group size, as the reason (also when the
+  simulator could not be fitted).
+- No minimum detectable effect is given if any fold change has fewer than half its data sets simulated (a rule of
+  thumb with no published source); otherwise the note counts any that failed. Rules version unchanged.
+- Limits: invented data only. The one-axis case is tested by forcing it. A second axis made only of rounding noise is
+  still drawn. The minimum-effect count covers simulator failures only, not fits that fail on simulated data. With
+  some failed data sets but a minimum effect found, leads show the number; the count is in `override.csv`.
 
 # seqcompendium 0.0.0.9006
 
