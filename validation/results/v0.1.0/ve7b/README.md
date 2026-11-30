@@ -26,3 +26,10 @@ until the user has seen the diagnosis.
 Still running on the cluster with the old script.
 
 The counts are numbers derived from public data (figshare 14531724). No data are committed.
+
+## Note, 2026-11-30 (reading only; no recorded result changes)
+
+The six reference counts match the paper's Source Data sheet "Figure1B_counts (filt)" as numbers. They were not rebuilt from per-feature
+results (none by data set was available). That the paper counted at sequence-variant level is inferred from its deposited tables. Same
+method name does not show the same implementation: LEfSe is a different program from the engine's `lefser`, and the paper's Wilcoxon (CLR)
+and ALDEx2 settings (pseudocount, order of CLR and filter, which ALDEx2 value) were not verified.

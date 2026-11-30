@@ -457,3 +457,11 @@ On 2026-11-29 the user chose Route A, answering "Route A" to "Which route: A, re
 - Later runs on this line, that is under this pre-registration, are diagnostic and cannot count towards a tag.
 - No recorded result changes.
 - The approved engine fixes proceed as bug fixes.
+
+## 14. Note on the Wallen and Zhou comparisons (appended 2026-11-30, after the results)
+
+This note is a post-result addition, said plainly. It changes no mark, tolerance or recorded result; sections 1-13 are unchanged.
+The Wallen comparison was not like for like (genus-level references against engine runs on sequence variants; the LEfSe reference counts
+were misread), and Zhou's "Wilcoxon" was computed on GMPR-normalised counts, not CLR. The affected recorded lines are therefore not
+evidence about the engine's settings in either direction. The outcome in section 13 stands. Details:
+`validation/results/v0.1.0/ve7c/README.md`, correction note of 2026-11-30. The user approved this note on 2026-11-30.
