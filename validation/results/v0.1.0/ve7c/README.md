@@ -1,5 +1,7 @@
 # V-E7(c) engine-side tables (frozen before any reference file was opened)
 
+**Status, added 2026-11-29 (pre-registration section 13):** both published references are recorded not congruent (2026-11-18), so under 9.7 V-E7(c) cannot pass whatever the planted-truth result; its formal state stays "Not confirmed". v0.1.0 is not tagged on this pre-registration, and later runs under it are diagnostic and cannot count towards a tag. No recorded result changes.
+
 Quick counts (no override check) of the engine's Q4 methods on each reference's feature table, from `validation/ve7c_quick.R` at commit 06aba15
 (engine unchanged from main at the merge of PR 10), in one container (8 GB for Wallen, 4 GB for Zhou, 1 core). Only feature tables and group labels were read.
 **No reference count or result file was on disk when these were made.** `SHA256SUMS` in each folder is the freeze: the scorer runs only after this commit.

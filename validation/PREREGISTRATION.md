@@ -438,3 +438,22 @@ can turn a recorded fail into a pass. A later run is a further data point, repor
 - It does not change the count a run is compared with, the pass rule (every count equal, section 5), or any tolerance.
 - The floor 50 was fixed from a toy sweep with a known answer, before any real rerun, and is not tuned to a real result.
 - Neither run (with or without the filter) replaces the recorded one; if a rerun with the new code is made, its result is reported as it comes, whatever it is.
+
+## 13. V-E7(c) cannot pass; no v0.1.0 tag on this pre-registration (appended 2026-11-29)
+
+### 13.1 Status of this section: a post-result addition, said plainly (as 9.10 requires)
+
+This section was written after the results of both published references had been read. It changes no mark, no tolerance and no recorded result. Sections 1-12 are unchanged.
+
+### 13.2 Where V-E7(c) stands
+
+Both published references (Wallen 2021, Zhou 2022) are recorded not congruent (2026-11-18), so under 9.7 V-E7(c) cannot pass whatever the planted-truth result. This is not a recorded Fail: its formal state stays "Not confirmed" (planted truth has not been scored). Single trial runs on its fresh seeds had been made or submitted; none is a mark.
+
+### 13.3 What was decided
+
+On 2026-11-29 the user chose Route A, answering "Route A" to "Which route: A, record the fail and revalidate later, or B, a narrower release?" (The words "the fail" are the question's; the formal state is the one in 13.2.)
+
+- v0.1.0 is not tagged on this pre-registration.
+- Later runs on this line, that is under this pre-registration, are diagnostic and cannot count towards a tag.
+- No recorded result changes.
+- The approved engine fixes proceed as bug fixes.
