@@ -55,7 +55,7 @@ q3_composition <- function(units, layers, des = NULL) {
       a <- mvabund::anova.manyglm(fit, nBoot = rule("R-BOOT"), resamp = "pit.trap", test = "LR", show.time = "none")
       k <- nrow(a$table)   # g is the last term, so its row is adjusted for the covariates
       c(stat = a$table[k, "Dev"], p = a$table[k, "Pr(>Dev)"])
-    }, error = function(e) c(stat = NA, p = NA))
+    }, error = caught("Q3 mvabund", sprintf("%s, %s, timepoint %s, block %s", u$layer, u$contrast, u$timepoint, u$block), value = c(stat = NA, p = NA)))
     primary_mv <- spread && unbalanced
     res[[i]] <- cbind(key, permanova_r2 = pm$R2[1], permanova_F = pm$F[1], permanova_p = pm[["Pr(>F)"]][1],
                       betadisper_p = bp, group_sizes = paste(sprintf("%s=%d", names(n), as.vector(n)), collapse = "; "),
@@ -137,7 +137,7 @@ q5_presence <- function(units, layers, des = NULL) {
 
 # Q7: which feature sets shift together? Pre-ranked fgsea over each `set`
 # column, ranked by Q4's signed z-scores; camera on CLR values agrees.
-q7_sets <- function(for_q7, layers) {
+q7_sets <- function(for_q7, layers, screen_drop = list()) {
   res <- list(); agr <- list(); notes <- list()
   for (i in seq_along(for_q7)) {
     x <- for_q7[[i]]; u <- x$unit; key <- unit_key(u); L <- layers[[u$layer]]
@@ -155,6 +155,7 @@ q7_sets <- function(for_q7, layers) {
       r$status <- ifelse(r$q <= rule("R-FDR"), "lead", "no_evidence")
       r$effect_unit <- "normalised enrichment score"
       r$n_reference <- length(u$ref_samples); r$n_level <- length(u$level_samples); r$adjusted_for <- x$ud$adjusted_for
+      r <- add_screen_caveat(r, screen_drop[[screen_unit_key(u)]])
       res[[length(res) + 1]] <- cbind(key, r)
       z <- t(clr(x$ud$m)[, x$feats, drop = FALSE])
       idx <- lapply(sets, function(s) which(rownames(z) %in% s))

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs when the package is installed: records the commit it is installed from in inst/COMMIT, which the engine
+# writes into every run's provenance/engine.yaml. SEQCOMPENDIUM_COMMIT wins; otherwise the git checkout that IS
+# this folder is asked. With neither, nothing is recorded ("not recorded").
+rm -f inst/COMMIT
+commit="${SEQCOMPENDIUM_COMMIT:-}"
+if [ -z "$commit" ] && command -v git >/dev/null 2>&1; then
+  top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
+  if [ -n "$top" ] && [ "$(cd "$top" && pwd -P)" = "$(pwd -P)" ]; then
+    commit=$(git rev-parse HEAD 2>/dev/null) || commit=""
+    if [ -n "$commit" ] && [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then commit="$commit-dirty"; fi
+  fi
+fi
+if [ -n "$commit" ]; then mkdir -p inst && printf '%s\n' "$commit" > inst/COMMIT; fi
+exit 0

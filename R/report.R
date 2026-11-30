@@ -90,7 +90,7 @@ write_report <- function(out, ctx) {
          sprintf("%sHill numbers at equal sample coverage (iNEXT, catalogue A02), compared with Welch t-tests (K01) or, when covariates apply (D24), a linear model. Chosen because the data are counts (shape %s), library size varies %s-fold between study samples, and within each timepoint every subject is sampled once (design class: %s). Standardising to equal coverage (here %s) avoids comparing deeply and shallowly sequenced samples unfairly; Welch's test does not assume equal spread. q-values: Benjamini-Hochberg within each contrast, timepoint and block, over the three orders.",
                  if (isTRUE(res$long)) "Because the same subjects were sampled over time, a linear mixed model with subject as a random effect (L01) was used, set up so each timepoint's difference is its own estimate (timepoints are never pooled). " else "",
                  pv("shape"), pv("library_size_max_over_min"), des$class, paste(cov, collapse = ", ")),
-         sprintf("Residual skewness above %s moves a comparison to the Wilcoxon rank-sum test; %d of %d comparisons moved (`03_results/Q2_alpha/diagnostics.csv`).", rule("R-SKEW"), sum(x$method_role != "default"), nrow(x)),
+         q2_check_sentence(x),
          sprintf("A handful of samples per group gives little power: a difference can be real and still not reach q <= %s. Each predictor is compared on its own.%s Hill numbers count features, so one organism or gene split by the database inflates q = 0.%s",
                  rule("R-FDR"), batch_note, if (!nrow(des$controls)) " There are no controls, so contaminant features may be counted as diversity." else ""),
          paste("Alternatives: plug-in Hill numbers on rarefied counts (A01) and DivNet (A04, q = 1 and 2 only).", agree_summary(x)))
@@ -141,13 +141,7 @@ write_report <- function(out, ctx) {
             if (nrow(out)) sprintf(" **%d comparison(s) are outside that range, so how often their checks move by chance has not been tested.**", nrow(out)) else "")
   }
   dec <- res$override$decisions
-  sim_sentence <- if (is.null(dec)) "" else paste(vapply(seq_len(nrow(dec)), function(i) { d <- dec[i, ]
-    where <- sprintf("For %s at timepoint %s, block %s", d$contrast, d$timepoint, d$block)
-    if (d$datasets == 0) sprintf("%s: the default method could not be checked on simulated data from your controls, because the control group has n = %d (fewer than %d). The default was kept on the strength of published benchmarks only.", where, d$n_reference, rule("R-MINSIM"))
-    else if (d$decision == "kept") sprintf("%s: on %d simulated data sets made from your %d control samples, this method's false discovery rate was %.2f (limit %.2f), so the default was kept.", where, d$datasets, d$n_reference, d$default_fdr, d$limit)
-    else if (d$decision == "switched") sprintf("%s: on %d simulated data sets made from your %d control samples, the default's false discovery rate was %.2f (limit %.2f), so the engine switched to %s, the first method in the pre-written priority order that passed.", where, d$datasets, d$n_reference, d$default_fdr, d$limit, METHOD_NAMES[[d$final_id]])
-    else sprintf("%s: on %d simulated data sets made from your %d control samples, no method's false discovery rate was within the limit (%.2f), so the default was kept and every result carries that caveat.", where, d$datasets, d$n_reference, d$limit)
-  }, ""), collapse = " ")
+  sim_sentence <- if (is.null(dec)) "" else paste(vapply(seq_len(nrow(dec)), function(i) override_sentence(dec[i, ]), ""), collapse = " ")
   # LinDA ran again without its lowest-depth samples (D67): said here and in every affected row's caveat.
   linda_sentence <- local({
     a4 <- res$q4$agreement
@@ -251,3 +245,21 @@ write_report <- function(out, ctx) {
   } else message("pandoc is not available here, so only the Markdown report was written (the HTML is rendered in the container).")
   invisible(html)
 }
+
+# What the report says about the override check of one comparison.
+override_sentence <- function(d) {
+  where <- sprintf("For %s at timepoint %s, block %s", d$contrast, d$timepoint, d$block)
+  short <- !is.null(d$default_ok_fits) && !is.na(d$default_ok_fits) && d$default_ok_fits < d$fits_needed
+  few <- if (short) sprintf("the default could not be calibrated (only %d of %d fits succeeded; at least %d needed, rule R-CALMIN)", d$default_ok_fits, d$datasets, d$fits_needed) else ""
+  if (d$datasets == 0) sprintf("%s: the default method could not be checked on simulated data from your controls, because the control group has n = %d (fewer than %d). The default was kept on the strength of published benchmarks only.", where, d$n_reference, rule("R-MINSIM"))
+  else if (d$decision == "kept") sprintf("%s: on %d simulated data sets made from your %d control samples, this method's false discovery rate was %.2f (limit %.2f), so the default was kept.", where, d$datasets, d$n_reference, d$default_fdr, d$limit)
+  else if (d$decision == "switched" && short) sprintf("%s: on %d simulated data sets made from your %d control samples, %s, so the engine switched to %s, the first method in the pre-written priority order that passed.", where, d$datasets, d$n_reference, few, METHOD_NAMES[[d$final_id]])
+  else if (d$decision == "switched") sprintf("%s: on %d simulated data sets made from your %d control samples, the default's false discovery rate was %.2f (limit %.2f), so the engine switched to %s, the first method in the pre-written priority order that passed.", where, d$datasets, d$n_reference, d$default_fdr, d$limit, METHOD_NAMES[[d$final_id]])
+  else if (short) sprintf("%s: on %d simulated data sets made from your %d control samples, %s, and no other method was calibrated, so the default was kept and every result carries that caveat.", where, d$datasets, d$n_reference, few)
+  else if (isTRUE(grepl("R-CALMIN", d$caveat))) sprintf("%s: on %d simulated data sets made from your %d control samples, no method was calibrated (too few successful fits, or a false discovery rate above %.2f), so the default was kept and every result carries that caveat.", where, d$datasets, d$n_reference, d$limit)
+  else sprintf("%s: on %d simulated data sets made from your %d control samples, no method's false discovery rate was within the limit (%.2f), so the default was kept and every result carries that caveat.", where, d$datasets, d$n_reference, d$limit)
+}
+
+# What the report says about Q2's skewness check: moved comparisons and kept ones are counted apart.
+q2_check_sentence <- function(x) sprintf("Residual skewness above %s moves a comparison to the Wilcoxon rank-sum test or, where a snapshot comparison's linear model has covariates, keeps that adjusted model with a caveat: %d of %d comparisons moved and %d kept the adjusted linear model with a caveat (`03_results/Q2_alpha/diagnostics.csv`).",
+  rule("R-SKEW"), sum(x$method_id %in% "K02"), nrow(x), sum(x$method_role %in% Q2_KEPT_ROLE))

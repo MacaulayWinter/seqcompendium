@@ -12,7 +12,7 @@
 #'   `provenance/run_settings.yaml`. Forked workers need Linux or macOS (including Docker and WSL2).
 #' @param screen the prevalence screen (D70): `"default"` reports how the choice of samples changes the features tested, and in one narrow
 #'   case (most study samples are not in the comparison and the pooled prevalence differs by a factor of two or more) leaves features
-#'   out of the Q4 tests, always listed and named in a caveat; `"report"` never leaves anything out; `"off"` runs no screen and writes none of its files.
+#'   out of the Q4 tests (and so out of Q7's ranking), always listed and named in a caveat; `"report"` never leaves anything out; `"off"` runs no screen and writes none of its files.
 #' @return the leads table, invisibly. Stops with a classed condition
 #'   (`seqcompendium_stop`) naming every problem the user must fix.
 #' @export
@@ -26,6 +26,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   }
   dir.create(file.path(out, "00_input_check"), recursive = TRUE, showWarnings = FALSE)
   timing_start(out)
+  errors_start(out); on.exit(errors_stop(), add = TRUE)   # provenance/errors.csv: caught errors that can change a result
   b <- timed("read the bundle", read_bundle(bundle))
 
   if (is.null(b$guide)) {
@@ -146,7 +147,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   if (!is.null(q4$results)) q4$results <- agreement_labels(q4$results, q4$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "feature"))
   q5 <- timed("Q5 presence", q5_presence(units, lc$layers, des))
   if (!is.null(q5$results)) q5$results <- agreement_labels(q5$results, q5$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "feature"))
-  q7 <- timed("Q7 sets", q7_sets(q4$for_q7, lc$layers))
+  q7 <- timed("Q7 sets", q7_sets(q4$for_q7, lc$layers, if (long || is.null(scr)) list() else scr$drop))
   if (!is.null(q7$results)) q7$results <- agreement_labels(q7$results, q7$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "set_column", "feature"))
   # The simulation's minimum detectable effect onto each Q4 result (D29c).
   if (!is.null(q4$results) && !is.null(ov$decisions)) {
@@ -203,7 +204,7 @@ write_provenance <- function(out, b, cores_asked = 1L, screen = "default") {
   pk <- c("seqcompendium", "iNEXT", "ggplot2", "yaml", "digest", "rmarkdown")
   v <- vapply(pk, function(x) tryCatch(as.character(utils::packageVersion(x)), error = function(e) "not installed"), "")
   writeLines(c(sprintf("%s %s", pk, v), "", utils::capture.output(print(utils::sessionInfo()))), file.path(p, "session_info.txt"))
-  yaml::write_yaml(list(engine = "seqcompendium", engine_version = ENGINE_VERSION(), rules_version = rules()$rules_version,
+  yaml::write_yaml(list(engine = "seqcompendium", engine_version = ENGINE_VERSION(), engine_commit = engine_commit(), rules_version = rules()$rules_version,
                         r_version = as.character(getRversion()),
                         seeds = list(engine = sprintf("R-SEED %d; each step adds a fixed offset", rule("R-SEED")),
                                      bundle = b$manifest$produced_by$seed %||% "not stated by the bundle"), run_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),

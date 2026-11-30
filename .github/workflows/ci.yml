@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the pinned container
-        run: docker build -t seqcompendium:ci .
+        run: docker build --build-arg SEQCOMPENDIUM_COMMIT="${{ github.event.pull_request.head.sha || github.sha }}" -t seqcompendium:ci .
       - name: Every pinned version at least 14 days old (E3-M11)
         # The workflow's own read-only token is passed in as an environment variable (never printed) so GitHub's API does not refuse the lookup on shared runners.
         env:

@@ -123,7 +123,7 @@ test_that("D70 (6-7): end to end, four arms, rare features: default leaves them 
 
 test_that("D70: the rules exist with the written values, and the rules version moved", {
   r <- sc("rule"); expect_identical(unlist(r("R-SCREENCUTS")), c(0.05, 0.10, 0.20)); expect_equal(r("R-SCREENSENS"), 2); expect_equal(r("R-SCREENAPPLYCUT"), 0.10)
-  expect_equal(r("R-SCREENSHARE"), 0.60); expect_equal(r("R-SCREENMINKEEP"), 2); expect_identical(sc("rules")()$rules_version, "2026-11-24.1")
+  expect_equal(r("R-SCREENSHARE"), 0.60); expect_equal(r("R-SCREENMINKEEP"), 2); expect_identical(sc("rules")()$rules_version, "2026-11-29.1")
   expect_error(run_compendium(toy("calib"), out_dir(), screen = "maybe"))
 })
 

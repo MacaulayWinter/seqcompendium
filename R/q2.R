@@ -8,6 +8,9 @@
 # questions.R. Not built yet (stated in every result): leave-one-out (E6),
 # adjustment for batch or a second predictor, paired and longitudinal models (E5).
 
+# The method_role of a result whose adjusted model failed the skewness check and was kept.
+Q2_KEPT_ROLE <- "default, check failed (skewed residuals)"
+
 hill_at_equal_coverage <- function(m) {
   keep <- rowSums(m) > 0
   x <- lapply(which(keep), function(i) as.numeric(m[i, ]))
@@ -18,7 +21,8 @@ hill_at_equal_coverage <- function(m) {
              stringsAsFactors = FALSE)
 }
 
-q2_alpha <- function(layers, des, cells) {
+# `hill` is the Hill-number calculation; it is an argument only so that tests can hand in chosen values.
+q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
   # (D24) each comparison adjusted for batch and the other predictors where the safeguard allows.
   st <- des$study; per_sample <- list(); res <- list(); diag <- list(); skipped <- list()
   for (nm in names(layers)) {
@@ -29,7 +33,7 @@ q2_alpha <- function(layers, des, cells) {
     }
     m <- wide(L, st$sample)
     empty <- rownames(m)[rowSums(m) == 0]
-    h <- hill_at_equal_coverage(m)
+    h <- hill(m)
     h <- merge(h, cells, by = "sample")
     h <- merge(h, st[, c("sample", des$grouping), drop = FALSE], by = "sample")
     per_sample[[nm]] <- cbind(layer = nm, h)
@@ -55,6 +59,7 @@ q2_alpha <- function(layers, des, cells) {
                             mean_reference = if (length(a)) mean(a) else NA, mean_level = if (length(b)) mean(b) else NA,
                             effect = NA_real_, ci_low = NA_real_, ci_high = NA_real_, p = NA_real_, status = NA_character_, reason = NA_character_,
                             method_id = "A02", method_role = "default", caveat = "", adjusted_for = "not adjusted")
+            fit <- NULL; adjusted <- FALSE
             if (paired_cell) {
               r$status <- "not_testable"; r$reason <- "a subject has more than one sample in this timepoint and block; the paired model is built at milestone E5"
             } else if (length(a) < rule("R-MINGRP") || length(b) < rule("R-MINGRP")) {
@@ -67,12 +72,13 @@ q2_alpha <- function(layers, des, cells) {
               gg <- factor(rep(c(ref, lvl), c(length(sa), length(sb))), levels = c(ref, lvl))
               adj <- adjustment_for(c(sa, sb), des, p, stats::model.matrix(~ gg))
               r$adjusted_for <- adj$adjusted_for
-              if (!is.null(adj$cov)) {
+              adjusted <- !is.null(adj$cov)
+              if (adjusted) {
                 fit <- stats::lm(stats::as.formula(paste("h ~", cov_terms(adj$cov), "gg")), data.frame(h = c(a, b), adj$cov, gg = gg))
                 co <- summary(fit)$coefficients; k <- paste0("gg", lvl); ci <- stats::confint(fit)[k, ]
                 r$effect <- co[k, 1]; r$p <- co[k, 4]; r$ci_low <- ci[1]; r$ci_high <- ci[2]; r$method_id <- "A02lm"
               } else {
-                tt <- tryCatch(stats::t.test(b, a, var.equal = FALSE), error = function(e) NULL)
+                tt <- tryCatch(stats::t.test(b, a, var.equal = FALSE), error = caught("Q2 Welch test", sprintf("%s, %s, timepoint %s, block %s, Hill q = %d", nm, r$contrast, tp[1], tp[2], qq)))
                 if (is.null(tt)) {
                   # Both groups constant: no variation to test against.
                   if (r$effect == 0) { r$p <- 1; r$ci_low <- 0; r$ci_high <- 0 } else { r$status <- "not_testable"; r$reason <- "no variation within either group" }
@@ -80,23 +86,31 @@ q2_alpha <- function(layers, des, cells) {
               }
             }
             rows[[length(rows) + 1]] <- r
-            # Residual checks (design section 6): Welch's test already allows
-            # unequal spread; badly skewed residuals move to the rank-based
-            # Wilcoxon test (K02), with a caveat.
-            res_all <- c(a - mean(a), b - mean(b))
+            # Residual checks (design section 6), on the fitted model's residuals (the group-mean residuals where
+            # there are no covariates). Skewed, no covariates: the rank-based Wilcoxon test (K02), with a caveat.
+            # Skewed, covariates in the model: the adjusted model is kept, the check is recorded as failed, and the
+            # result cannot be tier 1 (a deviation from design section 6, approved 2026-11-29).
+            res_all <- if (adjusted && !is.null(fit)) unname(stats::residuals(fit)) else c(a - mean(a), b - mean(b))
             sk <- if (length(res_all) > 2 && stats::sd(res_all) > 0) mean(res_all^3) / stats::sd(res_all)^3 else NA
             k <- length(rows)
-            if (is.finite(sk) && abs(sk) > rule("R-SKEW") && is.finite(rows[[k]]$p)) {
-              rows[[k]]$p <- suppressWarnings(stats::wilcox.test(b, a)$p.value)
-              rows[[k]]$ci_low <- NA; rows[[k]]$ci_high <- NA
-              rows[[k]]$method_id <- "K02"; rows[[k]]$method_role <- "fallback rung 1"
-              rows[[k]]$caveat <- sprintf("residual skewness %.2f exceeds R-SKEW (%s), so the Welch test was replaced by the Wilcoxon rank-sum test", sk, rule("R-SKEW"))
+            failed <- is.finite(sk) && abs(sk) > rule("R-SKEW")
+            action <- if (!failed) "none needed" else if (adjusted) "kept the adjusted linear model, with a caveat" else "moved to the Wilcoxon rank-sum test"
+            if (failed && is.finite(rows[[k]]$p)) {
+              if (adjusted) {
+                rows[[k]]$method_role <- Q2_KEPT_ROLE
+                rows[[k]]$caveat <- sprintf("residual skewness %.2f exceeds R-SKEW (%s); the linear model and its adjustment were kept although this check failed, so read its p-value and interval with caution", sk, rule("R-SKEW"))
+              } else {
+                rows[[k]]$p <- suppressWarnings(stats::wilcox.test(b, a)$p.value)
+                rows[[k]]$ci_low <- NA; rows[[k]]$ci_high <- NA
+                rows[[k]]$method_id <- "K02"; rows[[k]]$method_role <- "fallback rung 1"
+                rows[[k]]$adjusted_for <- paste0("not adjusted (rank test); ", rows[[k]]$adjusted_for)
+                rows[[k]]$caveat <- sprintf("residual skewness %.2f exceeds R-SKEW (%s), so the Welch test was replaced by the Wilcoxon rank-sum test", sk, rule("R-SKEW"))
+              }
             }
             diag[[length(diag) + 1]] <- data.frame(layer = nm, predictor = p, contrast = r$contrast, timepoint = tp[1], block = tp[2], q_order = qq,
                                                    residual_skewness = sk,
                                                    sd_ratio = if (length(a) > 1 && length(b) > 1 && min(stats::sd(a), stats::sd(b)) > 0) max(stats::sd(a), stats::sd(b)) / min(stats::sd(a), stats::sd(b)) else NA,
-                                                   failed = is.finite(sk) && abs(sk) > rule("R-SKEW"),
-                                                   action = if (is.finite(sk) && abs(sk) > rule("R-SKEW")) "moved to the Wilcoxon rank-sum test" else "none needed")
+                                                   failed = failed, action = action)
           }
           rows <- do.call(rbind, rows)
           tested <- !is.na(rows$p)

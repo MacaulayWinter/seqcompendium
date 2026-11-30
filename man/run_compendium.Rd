@@ -21,7 +21,7 @@ More cores change only the time, never a number: the engine sizes the workers fr
 
 \item{screen}{the prevalence screen (D70): `"default"` reports how the choice of samples changes the features tested, and in one narrow
 case (most study samples are not in the comparison and the pooled prevalence differs by a factor of two or more) leaves features
-out of the Q4 tests, always listed and named in a caveat; `"report"` never leaves anything out; `"off"` runs no screen and writes none of its files.}
+out of the Q4 tests (and so out of Q7's ranking), always listed and named in a caveat; `"report"` never leaves anything out; `"off"` runs no screen and writes none of its files.}
 }
 \value{
 the leads table, invisibly. Stops with a classed condition

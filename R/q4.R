@@ -30,12 +30,12 @@ fit_deseq2 <- function(ud, feats) {
 # attribute `linda_note`, which q4_unit() and q4_agreement() copy into every LinDA row's caveat. If nothing can
 # be left out, or the second run also stops, the error stays (the second one names what was left out).
 fit_linda <- function(ud, feats) {
-  first <- tryCatch(fit_linda_once(ud, feats), error = function(e) e)
+  first <- tryCatch(fit_linda_once(ud, feats), error = caught_error("Q4 LinDA, first attempt"))
   if (!inherits(first, "error")) return(first)
   floor_reads <- rule("R-LINDAFLOOR"); tot <- rowSums(ud$m[, feats, drop = FALSE]); low <- tot < floor_reads
   if (!any(low)) stop(first)
   ud2 <- ud_subset(ud, !low)
-  second <- tryCatch(fit_linda_once(ud2, feats), error = function(e) e)
+  second <- tryCatch(fit_linda_once(ud2, feats), error = caught_error("Q4 LinDA, second attempt without the lowest-depth samples"))
   if (inherits(second, "error")) stop(sprintf("LinDA stopped (%s); it was run again without the %d samples that have fewer than %g reads (R-LINDAFLOOR) and stopped again: %s",
                                               conditionMessage(first), sum(low), floor_reads, conditionMessage(second)), call. = FALSE)
   attr(second, "linda_note") <- sprintf("LinDA stopped on the full table (%s), so it was run again without the %d of %d samples that have fewer than %g reads over the tested features (rule R-LINDAFLOOR); those samples are not in this LinDA result",
@@ -100,7 +100,7 @@ fit_wilcoxon_clr <- function(ud, feats) {
 fit_welch_clr <- function(ud, feats) {
   z <- clr(ud$m)[, feats, drop = FALSE]; a <- ud$g == levels(ud$g)[1]
   do.call(rbind, lapply(feats, function(f) {
-    t <- tryCatch(stats::t.test(z[!a, f], z[a, f]), error = function(e) NULL)
+    t <- tryCatch(stats::t.test(z[!a, f], z[a, f]), error = caught("Q4 Welch test on CLR", f))
     data.frame(feature = f, effect = mean(z[!a, f]) - mean(z[a, f]), se = if (is.null(t)) NA else t$stderr, stat = if (is.null(t)) NA else unname(t$statistic),
                p = if (is.null(t)) NA else t$p.value, effect_unit = "difference in mean CLR")
   }))
@@ -108,7 +108,7 @@ fit_welch_clr <- function(ud, feats) {
 
 fit_zinb <- function(ud, f) {
   d <- data.frame(y = round(ud$m[, f]), off = log(offset_of(ud)), g = ud$g); if (!is.null(ud$cov)) d <- cbind(d, ud$cov)
-  fit <- tryCatch(suppressWarnings(pscl::zeroinfl(stats::as.formula(paste("y ~", cov_terms(ud$cov), "g + offset(off) | 1")), data = d, dist = "negbin")), error = function(e) NULL)
+  fit <- tryCatch(suppressWarnings(pscl::zeroinfl(stats::as.formula(paste("y ~", cov_terms(ud$cov), "g + offset(off) | 1")), data = d, dist = "negbin")), error = caught("Q4 zero-inflated negative binomial fit", f))
   if (is.null(fit)) return(NULL)
   co <- summary(fit)$coefficients$count
   k <- grep("^g", rownames(co))[1]
@@ -130,10 +130,10 @@ fit_perm_clr <- function(ud, f) {
 # same offset. LinDA: skewness and spread of the CLR linear model's residuals.
 check_nb <- function(ud, f, k) {
   d <- data.frame(y = round(ud$m[, f]), off = log(offset_of(ud)), g = ud$g); if (!is.null(ud$cov)) d <- cbind(d, ud$cov)
-  fit <- tryCatch(suppressWarnings(MASS::glm.nb(stats::as.formula(paste("y ~", cov_terms(ud$cov), "g + offset(off)")), data = d)), error = function(e) NULL)
+  fit <- tryCatch(suppressWarnings(MASS::glm.nb(stats::as.formula(paste("y ~", cov_terms(ud$cov), "g + offset(off)")), data = d)), error = caught("Q4 negative binomial refit for the residual check", f))
   if (is.null(fit)) return(data.frame(feature = f, check = "negative binomial refit", uniformity_p = NA, dispersion_p = NA, zero_inflation_p = NA,
                                       failed = TRUE, why = "the negative binomial refit for the check did not converge"))
-  sim <- tryCatch(suppressMessages(DHARMa::simulateResiduals(fit, n = 250, seed = seed_for(1000 + k), plot = FALSE)), error = function(e) NULL)
+  sim <- tryCatch(suppressMessages(DHARMa::simulateResiduals(fit, n = 250, seed = seed_for(1000 + k), plot = FALSE)), error = caught("Q4 residual check simulation", f))
   if (is.null(sim)) return(data.frame(feature = f, check = "DHARMa (negative binomial refit)", uniformity_p = NA, dispersion_p = NA, zero_inflation_p = NA,
                                       failed = TRUE, why = "the residual check could not run (the model's simulations were invalid)"))
   pu <- DHARMa::testUniformity(sim, plot = FALSE)$p.value
@@ -172,7 +172,7 @@ q4_unit <- function(u, layer, default_id, des = NULL, drop = character(0)) {
     feats <- setdiff(feats, names(sep))
     if (length(feats) < 2) return(list(skip = "fewer than 2 features have counts in both groups (a count model cannot estimate the rest)"))
   }
-  base <- tryCatch(FITS[[default_id]](ud, feats), error = function(e) NULL)
+  base <- tryCatch(FITS[[default_id]](ud, feats), error = caught("Q4 default method fit", sprintf("%s, %s, timepoint %s, block %s, %s", u$layer, u$contrast, u$timepoint, u$block, default_id)))
   if (is.null(base)) return(list(skip = sprintf("the default method (%s) failed to fit", default_id)))
   count_model <- default_id == "D01"
   # Residual checks and a fallback ladder exist for DESeq2 (count model) and
@@ -217,10 +217,10 @@ q4_unit <- function(u, layer, default_id, des = NULL, drop = character(0)) {
     r <- base[base$feature == f, , drop = FALSE]; rung <- 0L; cav <- character(0)
     linda_note <- attr(base, "linda_note")
     if (whole || chk$failed[chk$feature == f] || !is.finite(r$p)) {
-      r1 <- tryCatch(rung1(f), error = function(e) NULL); rung <- 1L
+      r1 <- tryCatch(rung1(f), error = caught("Q4 fallback rung 1", f)); rung <- 1L
       cav <- c(cav, if (whole) sprintf("%d of %d features failed their residual checks, more than in clean simulated data (about %.1f expected; Fisher's exact p = %.3g < R-EXCESS), so the whole question moved to rung 1 (%s)", sum(chk$failed), length(feats), chance * length(feats), excess_p, rung1_name)
                     else sprintf("residual checks failed (%s), so refitted at rung 1 (%s)", chk$why[chk$feature == f], rung1_name), chance_note)
-      if (is.null(r1) || !is.finite(r1$p)) { r1 <- tryCatch(rung2(f), error = function(e) NULL); rung <- 2L
+      if (is.null(r1) || !is.finite(r1$p)) { r1 <- tryCatch(rung2(f), error = caught("Q4 fallback rung 2", f)); rung <- 2L
         cav <- c(cav, sprintf("rung 1 did not fit, so rung 2 (%s)", rung2_name)) }
       r <- r1
     }
