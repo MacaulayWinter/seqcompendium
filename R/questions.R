@@ -28,6 +28,8 @@ q0_contaminants <- function(layers, des) {
   }))
 }
 
+Q3_NO_ORDINATION <- "Q3 ordination (picture) skipped"
+
 # Q3: does overall composition differ? PERMANOVA on robust Aitchison
 # distance, always with betadisper. When spread differs and groups are
 # unbalanced, location and spread cannot be separated, and mvabund is the
@@ -56,7 +58,9 @@ q3_composition <- function(units, layers, des = NULL) {
       k <- nrow(a$table)   # g is the last term, so its row is adjusted for the covariates
       c(stat = a$table[k, "Dev"], p = a$table[k, "Pr(>Dev)"])
     }, error = caught("Q3 mvabund", sprintf("%s, %s, timepoint %s, block %s", u$layer, u$contrast, u$timepoint, u$block), value = c(stat = NA, p = NA)))
-    primary_mv <- spread && unbalanced
+    # betadisper has no p-value when every distance is zero: spread is then not
+    # shown to differ, so PERMANOVA stays the primary.
+    primary_mv <- isTRUE(spread && unbalanced)
     res[[i]] <- cbind(key, permanova_r2 = pm$R2[1], permanova_F = pm$F[1], permanova_p = pm[["Pr(>F)"]][1],
                       betadisper_p = bp, group_sizes = paste(sprintf("%s=%d", names(n), as.vector(n)), collapse = "; "),
                       unbalanced = unbalanced, spread_differs = spread,
@@ -79,8 +83,13 @@ q3_composition <- function(units, layers, des = NULL) {
                       cbind(key, method_id = "B17", role = "describe_only", stat = NA, p = NA,
                             note = sprintf("SIMPER top contributors: %s (picks variable features, not differing ones)", paste(utils::head(rownames(sp), 3), collapse = ", "))))
     pc <- stats::cmdscale(d, k = 2, eig = TRUE); ev <- pc$eig; pos <- sum(ev[ev > 0])   # robust Aitchison need not be Euclidean
-    ord[[i]] <- cbind(key, sample = rownames(m), group = as.character(g), axis1 = pc$points[, 1], axis2 = pc$points[, 2],
-                      axis1_share = ev[1] / pos, axis2_share = ev[2] / pos, negative_eigen_share = sum(abs(ev[ev < 0])) / pos, row.names = NULL)
+    # The picture needs two axes. With fewer (for example, identical samples)
+    # it is left out and the comparison's row says so.
+    if (ncol(pc$points) < 2) {
+      why <- if (all(d == 0)) "every distance between these samples is zero, so there is nothing to plot" else "the distances between these samples give fewer than the two axes it needs"
+      res[[i]]$caveat <- paste(c(res[[i]]$caveat[nzchar(res[[i]]$caveat)], paste0(Q3_NO_ORDINATION, ": ", why)), collapse = "; ")
+    } else ord[[i]] <- cbind(key, sample = rownames(m), group = as.character(g), axis1 = pc$points[, 1], axis2 = pc$points[, 2],
+                             axis1_share = ev[1] / pos, axis2_share = ev[2] / pos, negative_eigen_share = sum(abs(ev[ev < 0])) / pos, row.names = NULL)
   }
   out <- bind_rows(res)
   if (!is.null(out)) {

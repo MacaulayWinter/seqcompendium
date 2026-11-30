@@ -1,3 +1,15 @@
+# seqcompendium 0.0.0.9007
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fix (approved 2026-11-29)
+
+- Q3 no longer stops the whole run when samples in a comparison have identical make-up. A comparison whose distances
+  give fewer than two axes gets no ordination (picture), and its row, the leads table and the report say so. Where
+  betadisper has no p-value, spread is not taken to differ and PERMANOVA stays the primary. Rules version unchanged.
+- Limits: tested on invented bundles with every distance zero. The one-axis case has no test of its own. A second axis
+  made only of rounding noise is still drawn.
+
 # seqcompendium 0.0.0.9006
 
 Not a release: the engine is not validated and no version is tagged.

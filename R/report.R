@@ -108,6 +108,10 @@ write_report <- function(out, ctx) {
          sprintf("Permutation p-values cannot go below 1/%d. R-squared is the share of variation explained, not a size of difference in any one feature.%s", rule("R-PERM") + 1, batch_note),
          paste("Alternatives: PERMANOVA on Bray-Curtis of rarefied counts (B01) and mvabund (B14). ANOSIM and SIMPER are shown in `04_agreement/Q3.csv` for comparison only (F1).", agree_summary(r)))
     add(md_table(r, c("layer", "contrast", "timepoint", "block", "group_sizes", "permanova_r2", "permanova_p", "betadisper_p", "primary", "q", "status", "agreement_label", "loo_stable")), "")
+    # Q3_NO_ORDINATION is a fixed string with brackets, so it is cut out by position.
+    for (i in grep(Q3_NO_ORDINATION, r$caveat, fixed = TRUE))
+      add(sprintf("- %s, %s, timepoint %s, block %s: %s.", r$layer[i], r$contrast[i], r$timepoint[i], r$block[i],
+                  substring(r$caveat[i], regexpr(Q3_NO_ORDINATION, r$caveat[i], fixed = TRUE))), "")
     top_leads("Q3")
   }
 
