@@ -26,7 +26,8 @@ cannot pass (pre-registration section 13). Nothing was run for this note. The us
    101 "-" and 32 numbers (all below 0.05) in data set 1; 159 "-" and 36 numbers (all below 0.05) in data set 2. The scorer
    (`validation/ve7c_run_score.R`) counted `q < 0.05` on the column without checking it was numeric; comparing the column as text
    reproduces 133 and 192 exactly. The counts are **32 and 36** (data set 1 agrees with the paper's Table S5; data set 2 rests on the
-   file). So the engine's lefser (63 and 60) is above the reference, not below it as the recorded lines imply.
+   file). So the engine's lefser (63 and 60) is above
+   the reference, not below it as the recorded lines imply; this comparison is itself not like for like (item 2).
    `SCORING_MAPPING.md` also says a file's own BH column is checked to equal BH of its p column; the scorer does not make that check,
    which would have caught this.
 2. **Wallen's results are per genus; the engine was run on sequence variants.** Each reference file has one row per genus (133 and 195
@@ -41,5 +42,6 @@ cannot pass (pre-registration section 13). Nothing was run for this note. The us
 
 These faults mean the affected lines are **not evidence about the engine's settings, in either direction**. Not checked: how many
 representative sequences matched an engine feature; the Wallen paper and its code. The resistome V4 and V-E7(b) scorers were checked on
-2026-11-30 for the same three kinds of fault (misread reference value, different feature level, different method); none was found,
-within the limits recorded with each.
+2026-11-30 for the same three kinds of fault (misread reference value, different feature level, different method); none was found in what could be checked; for V-E7(b)
+the paper's feature level is inferred and its method settings were not verified, and for V4 only the saved tables could be checked
+(limits recorded with each).
