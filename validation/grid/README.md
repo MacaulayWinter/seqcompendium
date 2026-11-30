@@ -68,13 +68,19 @@ outside the repository (results and data are never committed).
    A task that fails can simply be run again; each task writes its own file under
    `$VAL/results/rows/`.
 
+   For every run through the engine it also keeps `$VAL/results/keep/<scenario>_k<run>.tar.gz`
+   (`_fresh` is added for fresh data): the leads table, the override and calibration tables,
+   the prevalence screen's decision, the contaminant table, `04_agreement/`, `provenance/` and
+   the generator's truth. A run whose archive is missing counts as not done. Allow a few GB
+   for a full grid (estimated from two shotgun runs; 16S runs are larger and unmeasured).
+
 4. **Collect the marks**, using the grid's own R:
 
    ```bash
    conda activate /path/to/work/env && R_LIBS_USER=/path/to/work/env/Rlib Rscript validation/collect.R /path/to/work/results /path/to/work/marks.csv
    ```
 
-   Then bring back `$VAL/results/` (the `rows/` folder) and `marks.csv`. The Mac marks
+   Then bring back `$VAL/results/` (the `rows/` and `keep/` folders) and `marks.csv`. The Mac marks
    (V-E1, V-E2, V-E7, V-E8, V-E10) are run separately and merged in by `collect.R`.
 
 ## V-E7b: the engine against Nearing et al. 2022
