@@ -10,6 +10,10 @@ Not a release: the engine is not validated and no version is tagged.
 - A bundle's manifest `warnings:` are printed once, as written, at the top of the report and in
   `00_input_check/bundle_warnings.csv`; every leads row then carries the flag `bundle_warnings` and a short caveat. A
   bundle with no warnings gets none of these. A warning that is not text is shown as given and noted in the input check.
+- The label never changes a tier or a rank (the flag is added after they are set); the flag lets `leads.csv` be filtered.
+- PENDING USER: one more line at the top of every report on the engine's overall status ("no validated release; differential
+  abundance in particular did not pass its check against published results"); it widens the approved wording and is one
+  constant (`STATUS_SENTENCE`, `R/warnings.R`).
 - Limits: the label is on every run and marks only differential abundance; other methods that are not validated are not
   marked; the engine does not judge what a bundle's warnings say.
 

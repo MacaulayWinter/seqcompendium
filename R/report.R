@@ -18,6 +18,7 @@ write_report <- function(out, ctx) {
               ENGINE_VERSION(), rules()$rules_version, rule("R-FDR")), "",
       "**This is an exploratory survey.** The leads at the end are things worth a closer look, not findings.", "")
   add(paste0("> ", DA_SENTENCE), "")
+  add(status_lines())
   add(bundle_warnings_lines(ctx$bundle_warnings))
   if (!nrow(des$controls)) add("> **Warning: this design has no control samples.** No negative controls means contaminants cannot be checked, and no mock community means the methods cannot be checked against a known truth. Every row of the leads table carries the flag `no_controls`.", "")
 

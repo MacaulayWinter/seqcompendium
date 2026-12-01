@@ -8,6 +8,11 @@ DA_LABEL <- "differential abundance not validated"
 DA_FLAG <- "da_not_validated"
 DA_SENTENCE <- sprintf("**Note: %s.** The engine's methods for differential abundance have not passed a pre-registered validation, so read these results as things worth a closer look, not findings.", DA_LABEL)
 
+# PENDING USER (it widens the approved wording; a reviewer's addition): one line on the engine's overall status, at the top
+# of every report. To remove it, make status_lines() return NULL.
+STATUS_SENTENCE <- "This engine version has no validated release; differential abundance in particular did not pass its check against published results."
+status_lines <- function() c(paste0("> ", STATUS_SENTENCE), "")
+
 BUNDLE_WARNINGS_FILE <- "00_input_check/bundle_warnings.csv"
 BUNDLE_WARNINGS_FLAG <- "bundle_warnings"
 bundle_warnings_short <- function(n) sprintf("the bundle supplied %d warning(s): see the report and %s", n, BUNDLE_WARNINGS_FILE)
