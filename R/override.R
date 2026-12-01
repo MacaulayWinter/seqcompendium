@@ -22,13 +22,20 @@ simulate_unit <- function(fit, base, libs, ratio, n1, n2, planted, seed, fc = 2)
   if (length(hit)) M[(n1 + 1):n, hit] <- M[(n1 + 1):n, hit] * fc
   M <- M / rowSums(M)
   lib <- sample(libs, n, replace = TRUE)
-  mod <- suppressMessages(MIDASim::MIDASim.modify(fit$midas, lib.size = lib, individual.rel.abund = M))
-  sim <- suppressMessages(MIDASim::MIDASim(mod))
+  # Only the simulator's two calls are caught: a data set it cannot make is returned as `failed` (its message), counted
+  # by the caller as a failed fit and kept in errors.csv. Any other error still stops the run.
+  sim <- tryCatch({
+    mod <- suppressMessages(MIDASim::MIDASim.modify(fit$midas, lib.size = lib, individual.rel.abund = M))
+    suppressMessages(MIDASim::MIDASim(mod))
+  }, error = caught_error("override simulation (MIDASim)"))
+  if (inherits(sim, "error")) return(list(failed = conditionMessage(sim)))
   m <- sim$sim_count; dimnames(m) <- list(sprintf("sim%02d", seq_len(n)), colnames(fit$ref))
   g <- factor(rep(c("reference", "level"), c(n1, n2)), levels = c("reference", "level"))
   den <- if (is.null(ratio)) NULL else rowSums(m) * sample(ratio, n, replace = TRUE)
   list(ud = list(m = m, g = g, den = den, lib = rowSums(m), samples = rownames(m)), truth = colnames(m)[hit])
 }
+
+NOT_SIMULATED <- "the data set could not be simulated: "
 
 # Calibration of every candidate on one comparison.
 calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
@@ -50,6 +57,9 @@ calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
     planted <- r > R / 2
     seed <- seed_for(5000) + 1000L * unit_index + r
     sim <- simulate_unit(fit, base, rowSums(ref), ratio, length(u$ref_samples), length(u$level_samples), planted, seed = seed)
+    if (!is.null(sim$failed)) return(lapply(Filter(function(id) !(id == "D01" && is.null(ratio)), ids), function(id)
+      data.frame(method_id = id, rep = r, seed = seed, planted = planted, calls = NA, false_calls = NA, true_calls = NA, n_planted = NA,
+                 fit = "failed", message = paste0(NOT_SIMULATED, sim$failed))))
     feats <- prevalent(sim$ud$m, sim$ud$g)
     for (id in ids) {
       if (id == "D01" && is.null(sim$ud$den)) next
@@ -71,6 +81,12 @@ calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
   rows <- unlist(lapply(tasks, function(t) t$value), recursive = FALSE)
   per_rep <- do.call(rbind, rows)
   for (i in which(per_rep$fit != "ok")) note_error("override calibration fit", sprintf("%s, %s, timepoint %s, block %s, %s, simulated data set %d", u$layer, u$contrast, u$timepoint, u$block, per_rep$method_id[i], per_rep$rep[i]), per_rep$message[i])
+  # Too few data sets simulated for any method to reach R-CALMIN fits: the check is not run.
+  lost <- startsWith(per_rep$message, NOT_SIMULATED)
+  made <- R - length(unique(per_rep$rep[lost]))
+  if (made < calib_need(R))
+    return(list(skipped = sprintf("not run: only %d of %d data sets could be simulated from the reference samples (at least %d needed, rule R-CALMIN): %s",
+                                  made, R, calib_need(R), substring(per_rep$message[lost][1], nchar(NOT_SIMULATED) + 1)), n_ref = nrow(ref)))
   per_rep$message <- NULL   # per_dataset.csv keeps its columns; the messages are in provenance/errors.csv
   summ <- do.call(rbind, lapply(split(per_rep, per_rep$method_id), function(d) {
     ok <- d[d$fit == "ok", ]
@@ -93,20 +109,27 @@ mde_unit <- function(sim, id, unit_index, cores = 1L) {
   one_inner <- function(k) {
     j <- tasks$j[k]; r <- tasks$r[k]
     x <- simulate_unit(sim$fit, sim$base, sim$libs, sim$ratio, sim$n1, sim$n2, TRUE, seed = seed_for(9000) + 1000L * unit_index + 100L * j + r, fc = MDE_FC[j])
+    if (!is.null(x$failed)) return(list(NA_real_, unsimulated = TRUE))
     feats <- prevalent(x$ud$m, x$ud$g); tr <- intersect(x$truth, feats); if (!length(tr)) return(list(NA_real_))
     res <- tryCatch(suppressMessages(suppressWarnings(FITS[[id]](x$ud, fit_features(id, x$ud$m, x$ud$g, feats)))), error = function(e) NULL); if (is.null(res)) return(list(NA_real_))
     ok <- is.finite(res$p); qq <- rep(NA_real_, nrow(res)); qq[ok] <- stats::p.adjust(res$p[ok], "BH")
     list(mean(tr %in% res$feature[!is.na(qq) & qq <= rule("R-FDR")]))
   }
-  one <- function(k) { h <- errors_hold(one_inner(k)); list(h$value[[1]], h$notes) }
+  one <- function(k) { h <- errors_hold(one_inner(k)); list(h$value[[1]], h$notes, isTRUE(h$value$unsimulated)) }
   done <- par_map(seq_len(nrow(tasks)), one, cores, "minimum-detectable-effect loop")
   for (k in seq_along(done)) errors_replay(done[[k]][[2]], sprintf("minimum detectable effect, comparison %d, simulated data set %d", unit_index, k))
   vals <- vapply(done, function(z) z[[1]], 1)
   pw <- vapply(J, function(j) mean(vals[tasks$j == j], na.rm = TRUE), 1)
   hit <- which(is.finite(pw) & pw >= 0.8)
-  list(mde = if (length(hit)) log2(MDE_FC[min(hit)]) else NA_real_, power = pw,
-       note = if (length(hit)) sprintf("smallest fold change found with power >= 0.8 on simulated data: %s (log2 %.2f)", MDE_FC[min(hit)], log2(MDE_FC[min(hit)]))
-              else sprintf("no fold change up to %s reached power 0.8 on simulated data", max(MDE_FC)))
+  # No minimum effect if any fold change has fewer than half its data sets simulated: a rule of thumb with no
+  # published source (approved 2026-11-30).
+  lost <- vapply(done, function(z) z[[3]], TRUE)
+  if (any(vapply(J, function(j) sum(!lost[tasks$j == j]) < nr / 2, TRUE)))
+    return(list(mde = NA_real_, power = pw, note = sprintf("not available: fewer than half the data sets could be simulated for at least one fold change (%d of %d data sets could not be simulated; the one-half limit is a rule of thumb with no published source)", sum(lost), length(lost))))
+  note <- if (length(hit)) sprintf("smallest fold change found with power >= 0.8 on simulated data: %s (log2 %.2f)", MDE_FC[min(hit)], log2(MDE_FC[min(hit)]))
+          else sprintf("no fold change up to %s reached power 0.8 on simulated data", max(MDE_FC))
+  if (any(lost)) note <- sprintf("%s (%d of %d data sets could not be simulated)", note, sum(lost), length(lost))
+  list(mde = if (length(hit)) log2(MDE_FC[min(hit)]) else NA_real_, power = pw, note = note)
 }
 
 # The fewest successful fits for a method to be calibrated: R-CALMIN of R-SIMREP, as the same share when a test

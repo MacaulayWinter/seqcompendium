@@ -116,6 +116,7 @@ CATCHES <- list(
   "loo.R long_refit"                    = c(logged = 0, not = 1),
   "override.R calibrate_unit"           = c(logged = 2, not = 0),   # the fits, and the simulator fit (it decides whether a method can be switched)
   "override.R mde_unit"                 = c(logged = 0, not = 1),   # minimum detectable effect
+  "override.R simulate_unit"            = c(logged = 1, not = 0),   # the simulator's two calls, and nothing else
   "override.R mock_check"               = c(logged = 1, not = 0),   # a method whose mock test errored stays choosable
   "q2.R q2_alpha"                       = c(logged = 1, not = 0),
   "q4.R fit_linda"                      = c(logged = 2, not = 0),   # a first error leads to a retry that changes the result
