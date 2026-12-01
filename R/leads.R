@@ -84,7 +84,7 @@ skipped_rows <- function(sk, Q) {
     timepoint = sk$timepoint[i] %||% NA, block = sk$block[i] %||% NA, caveats = sk$reason[i])))
 }
 
-build_leads <- function(res, layers, des) {
+build_leads <- function(res, layers, des, n_bundle_warnings = 0L) {
   rows <- list(lead_row(lead_id = "Q1-all", status = "described", question = "Q1", layer = paste(names(layers), collapse = "; "), feature = "all",
                         caveats = "description only, not a test", result_file = "03_results/Q1_describe/results.csv"))
   base_caveats <- c(
@@ -112,6 +112,7 @@ build_leads <- function(res, layers, des) {
   }
   leads <- rbind(do.call(rbind, Filter(Negate(is.null), rows)), unbuilt_rows(layers, des))
   if (!nrow(des$controls)) leads$flags <- ifelse(is.na(leads$flags), "no_controls", paste(leads$flags, "no_controls", sep = "; "))
+  leads <- mark_leads(leads, n_bundle_warnings, is.null(des$long_reason))   # E1: the label and the bundle's warnings
   # Rank: tier first, then the size of the effect relative to its interval (C17).
   score <- abs(leads$effect) / pmax(leads$ci_high - leads$ci_low, .Machine$double.eps)
   o <- order(is.na(leads$tier), leads$tier, -ifelse(is.na(score), -Inf, score), as.integer(sub("^Q", "", leads$question)), leads$lead_id)

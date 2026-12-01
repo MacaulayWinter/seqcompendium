@@ -17,11 +17,14 @@ write_report <- function(out, ctx) {
       sprintf("seqcompendium %s (milestone E1, the walking skeleton). Rules version %s. FDR level for a lead: q <= %s (rule R-FDR), on every page.",
               ENGINE_VERSION(), rules()$rules_version, rule("R-FDR")), "",
       "**This is an exploratory survey.** The leads at the end are things worth a closer look, not findings.", "")
+  add(paste0("> ", DA_SENTENCE), "")
+  add(bundle_warnings_lines(ctx$bundle_warnings))
   if (!nrow(des$controls)) add("> **Warning: this design has no control samples.** No negative controls means contaminants cannot be checked, and no mock community means the methods cannot be checked against a known truth. Every row of the leads table carries the flag `no_controls`.", "")
 
   add("## 1. Input check", "", sprintf("The bundle at `%s` was read and checked. Every check is in `00_input_check/bundle_check.csv`.", ctx$bundle_path), "")
   nb <- ctx$check[ctx$check$status != "passed", , drop = FALSE]
   add(if (nrow(nb)) sprintf("- **%s** (%s): %s", nb$status, nb$check, nb$message) else "- All checks passed, with no notes.", "")
+  if (!is.null(ctx$bundle_warnings)) add(sprintf("The bundle supplied %d warning(s): they are listed at the top of this report and in `%s`.", nrow(ctx$bundle_warnings), BUNDLE_WARNINGS_FILE), "")
 
   add("## 2. Controls", "", "Control samples are declared in the column guide (role `sample_control`). They are never analysed as biology: they are left out of every result below.", "")
   if (nrow(ctx$controls)) {
@@ -127,6 +130,7 @@ write_report <- function(out, ctx) {
   }
   feature_block <- function(r, title, asked, why, checks, limits, alts, file, agr_file = NULL) {
     add(title, "")
+    if (grepl("^## [0-9]+\\. (Q4|Q7)\\.", title)) add(DA_SENTENCE, "")
     if (is.null(r)) { add("Could not be asked: see the leads table for the reason.", ""); return(invisible()) }
     five(asked, why, checks, limits, paste(alts, agree_summary(r), failed_methods(agr_file)))
     r$tested <- 1L; r$leads <- as.integer(r$status == "lead")
@@ -188,6 +192,7 @@ write_report <- function(out, ctx) {
   q6 <- res$q6
   if (is.null(q6)) add(sprintf("Not testable: %s.", des$long_reason %||% "the design is not longitudinal"), "")
   else {
+    add(sprintf("%s This applies to the per-feature part (the Features table below), not to diversity or whole-community composition.", DA_SENTENCE), "")
     five("Within each group, how do diversity, each feature, and the whole community change from the first timepoint to each later one?",
          "The same mixed models as Q2 and Q4, parameterised so each group's change from the first timepoint is its own coefficient (subject as a random effect, so each subject is compared with itself); for the whole community, PERMANOVA with permutations restricted within subject.",
          "As for Q2 and Q4: the same residual checks and fallback ladder (rank-based or paired permutation tests when a check fails).",

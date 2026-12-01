@@ -37,9 +37,10 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   }
   gc <- check_guide(b$md, b$guide)
   lc <- check_layers(b$layers, gc$md)
+  bw <- bundle_warnings(b$manifest)   # E1: what the bundle itself warns about
   check <- rbind(data.frame(check = "files named in the manifest", status = "passed", message = "all present"),
                  if (nrow(gc$findings)) data.frame(check = paste("metadata", gc$findings$column), status = gc$findings$status, message = gc$findings$message),
-                 lc$notes,
+                 lc$notes, bundle_warnings_note(bw),
                  if (length(gc$stops)) data.frame(check = "column guide", status = "stop", message = gc$stops),
                  if (length(lc$stops)) data.frame(check = "layers", status = "stop", message = lc$stops))
   write_csv(check, file.path(out, "00_input_check", "bundle_check.csv"))
@@ -48,6 +49,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   if (length(stops)) stop_engine(sprintf("%d problem(s) to fix before the run can continue. Nothing has been assumed.\n  - %s\nAll checks are in %s.",
                                          length(stops), paste(stops, collapse = "\n  - "), file.path(out, "00_input_check", "bundle_check.csv")))
 
+  if (!is.null(bw)) write_csv(bw, file.path(out, BUNDLE_WARNINGS_FILE))
   des <- read_design(gc$md, b$guide, gc$info)
   cells <- design_cells(des)
   writeLines(design_text(des, gc$info), file.path(out, "00_input_check", "design_reading.txt"))
@@ -188,13 +190,13 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
     w(q6$composition, "03_results", "Q6_change", "composition.csv"); w(a6a, "04_agreement", "Q6_alpha.csv"); w(a6f, "04_agreement", "Q6_features.csv")
   }
   res <- list(q0 = q0, q2 = q2, q3 = q3, q4 = q4, q5 = q5, q7 = q7, q6 = q6, override = ov, long = long)
-  leads <- timed("build leads", build_leads(res, lc$layers, des))
+  leads <- timed("build leads", build_leads(res, lc$layers, des, if (is.null(bw)) 0L else nrow(bw)))
   write_csv(leads, file.path(out, "05_leads", "leads.csv"))
 
   figures <- timed("figures", draw_figures(out))
   write_provenance(out, b, cores, screen)
   write_readme(out)
-  timed("report", write_report(out, list(des = des, leads = leads, q2 = q2, q1 = q1, res = res, choices = choices, considered = considered, profile = profile, controls = controls, check = check,
+  timed("report", write_report(out, list(bundle_warnings = bw, des = des, leads = leads, q2 = q2, q1 = q1, res = res, choices = choices, considered = considered, profile = profile, controls = controls, check = check,
                          info = gc$info, figures = figures, bundle_path = normalizePath(bundle), screen = scr)))
   invisible(leads)
 }

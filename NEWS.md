@@ -1,3 +1,18 @@
+# seqcompendium 0.0.0.9009
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Added (E1, approved 2026-11-29, option A; the form is provisional until the user confirms it)
+
+- Every report now says, at the top and in the Q4, Q6 (per-feature part) and Q7 sections, that differential abundance is
+  not validated; the leads rows of Q4, Q7 and the per-feature rows of Q6 carry the flag `da_not_validated` (and, where
+  tested, the label in their caveats). The wording lives in one place (`R/warnings.R`).
+- A bundle's manifest `warnings:` are printed once, as written, at the top of the report and in
+  `00_input_check/bundle_warnings.csv`; every leads row then carries the flag `bundle_warnings` and a short caveat. A
+  bundle with no warnings gets none of these. A warning that is not text is shown as given and noted in the input check.
+- Limits: the label is on every run and marks only differential abundance; other methods that are not validated are not
+  marked; the engine does not judge what a bundle's warnings say.
+
 # seqcompendium 0.0.0.9007
 
 Not a release: the engine is not validated and no version is tagged.
