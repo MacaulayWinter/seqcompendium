@@ -51,9 +51,9 @@ test_that("no warnings key: no flag, no file, no block; the label is still there
   tested <- da_rows(l) & l$status %in% c("lead", "no_evidence")
   expect_gt(sum(tested), 0); expect_true(all(grepl(DA_LABEL, l$caveats[tested], fixed = TRUE)))
   expect_false(any(grepl(DA_LABEL, l$caveats[!da_rows(l)], fixed = TRUE)))
-  expect_match(paste(utils::head(strsplit(txt, "\n")[[1]], 12), collapse = "\n"), DA_LABEL, fixed = TRUE, ignore.case = TRUE)
-  for (q in c("Q4", "Q6", "Q7")) expect_match(section_of(txt, q), DA_LABEL, fixed = TRUE, ignore.case = TRUE, label = q)
-  for (q in c("Q0", "Q2", "Q3")) expect_no_match(section_of(txt, q), DA_LABEL, fixed = TRUE, ignore.case = TRUE, label = q)
+  expect_match(paste(utils::head(strsplit(txt, "\n")[[1]], 12), collapse = "\n"), DA_LABEL, fixed = TRUE)
+  for (q in c("Q4", "Q6", "Q7")) expect_match(section_of(txt, q), DA_LABEL, fixed = TRUE, label = q)
+  for (q in c("Q0", "Q2", "Q3")) expect_no_match(section_of(txt, q), DA_LABEL, fixed = TRUE, label = q)
 })
 
 # ---- a whole run with warnings -------------------------------------------------------------------------------------
