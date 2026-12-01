@@ -104,7 +104,7 @@ build_leads <- function(res, layers, des) {
     list(as_leads(res$q4$results, "Q4", "feature", base_caveats, res$q0, "03_results/Q4_differential/results.csv", des), skipped_rows(res$q4$skipped, "Q4")),
     list(as_leads(res$q5$results, "Q5", "feature", base_caveats, res$q0, "03_results/Q5_presence/results.csv", des), skipped_rows(res$q5$skipped, "Q5")),
     list(as_leads(res$q7$results, "Q7", "feature", base_caveats, NULL, "03_results/Q7_sets/results.csv", des), skipped_rows(res$q7$skipped, "Q7")))
-  if (!is.null(res$q6)) rows <- c(rows, list(q6_leads(res$q6, base_caveats)))
+  if (!is.null(res$q6)) rows <- c(rows, list(q6_leads(res$q6, base_caveats), skipped_rows(res$q6$skipped, "Q6")))
   for (Q in c("Q2", "Q3", "Q4", "Q5", "Q7", if (is.null(des$long_reason)) "Q6")) {
     have <- any(vapply(Filter(Negate(is.null), rows), function(r) any(r$question == Q), TRUE))
     if (!have) rows[[length(rows) + 1]] <- lead_row(lead_id = sprintf("%s-all", Q), status = "not_testable", question = Q, layer = "all", feature = "all",

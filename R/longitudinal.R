@@ -135,6 +135,18 @@ paired_values <- function(v, lu, ok, l, t) {
 
 # ---- Q4: per feature, NB mixed model with offset (L02) or LinDA with a subject random effect -----
 
+# A comparison (layer x predictor x block, all timepoints and groups) in a layer with denominators, where one is
+# missing or zero for any of its samples, cannot be fitted with the denominator as offset: it is not testable, nothing
+# else is fitted in its place and no sample is dropped (E5). The reason is the single-timepoint one (R/q4.R).
+LONG_DEN_REASON <- "a denominator is missing or zero for a sample in this comparison"
+long_den <- function(L, samples) as.numeric(L$denominators[[names(L$spec$denominators$columns)[1]]][match(samples, L$denominators$sample)])
+long_den_unusable <- function(L, samples) {
+  if (is.null(L$spec$denominators)) return(FALSE)
+  den <- long_den(L, samples); anyNA(den) || any(den <= 0)
+}
+# Its one skipped row, used for Q4 and for the Q6 feature changes.
+long_den_row <- function(lu) data.frame(layer = lu$layer, predictor = lu$predictor, contrast = "all contrasts", timepoint = "all", block = lu$block, reason = LONG_DEN_REASON)
+
 fit_glmm_nb <- function(dat, form, zi = FALSE) {
   tryCatch(suppressWarnings(suppressMessages(glmmTMB::glmmTMB(form, data = dat, family = glmmTMB::nbinom2(), ziformula = if (zi) ~1 else ~0))),
            error = caught("mixed model fit (glmmTMB)", paste(deparse(form), collapse = " ")))
@@ -177,13 +189,17 @@ glmm_chance <- function(dat_base, y, form) {
 }
 
 q4_long <- function(lus, layers, des, choices) {
-  res <- list(); chg <- list(); chk <- list(); agr <- list(); desc <- list(); skipped <- list()
+  res <- list(); chg <- list(); chk <- list(); agr <- list(); desc <- list(); skipped <- list(); no_den <- list()
   for (lu in lus) {
     L <- layers[[lu$layer]]
     if (L$spec$unit != "count") { skipped[[length(skipped) + 1]] <- data.frame(layer = lu$layer, predictor = lu$predictor, contrast = NA, timepoint = "all", block = lu$block, reason = "Q4 for this unit is built at milestone E8"); next }
+    if (long_den_unusable(L, lu$samples)) {
+      skipped[[length(skipped) + 1]] <- no_den[[length(no_den) + 1]] <- long_den_row(lu)
+      next
+    }
     m <- round(wide(L, lu$samples)[lu$samples, , drop = FALSE])
     denom <- !is.null(L$spec$denominators)
-    den <- if (denom) as.numeric(L$denominators[[names(L$spec$denominators$columns)[1]]][match(lu$samples, L$denominators$sample)]) else rowSums(m)
+    den <- if (denom) long_den(L, lu$samples) else rowSums(m)
     feats <- colnames(m)[vapply(seq_len(ncol(m)), function(k) any(tapply(m[, k] > 0, interaction(lu$g, lu$time), mean) >= rule("R-PREV")), TRUE)]
     adj <- long_cov(lu, des)
     base <- data.frame(time = lu$time, g = lu$g, subject = lu$subject, off = log(den))
@@ -271,7 +287,15 @@ q4_long <- function(lus, layers, des, choices) {
   r <- bind_rows(res); cg <- bind_rows(chg)
   if (!is.null(r)) { r$q <- stats::ave(r$p, paste(r$layer, r$predictor, r$contrast, r$timepoint, r$block), FUN = bh); r$status <- status_of(r$q) }
   if (!is.null(cg)) { cg$q <- stats::ave(cg$p, paste(cg$layer, cg$predictor, cg$group, cg$change, cg$block), FUN = bh); cg$status <- status_of(cg$q) }
-  list(results = r, change = cg, checks = bind_rows(chk), agreement = bind_rows(agr), describe = bind_rows(desc), skipped = bind_rows(skipped))
+  list(results = r, change = cg, checks = bind_rows(chk), agreement = bind_rows(agr), describe = bind_rows(desc), skipped = bind_rows(skipped), no_denominator = bind_rows(no_den))
+}
+
+# The Q7 rows of the comparisons in `no_den`: one per testable single-timepoint comparison they cover.
+long_den_q7 <- function(units, no_den) {
+  if (is.null(no_den)) return(NULL)
+  covered <- paste(no_den$layer, no_den$predictor, no_den$block, sep = "\r")
+  bind_rows(lapply(Filter(function(u) u$testable && paste(u$layer, u$predictor, u$block, sep = "\r") %in% covered, units),
+                   function(u) cbind(unit_key(u), reason = LONG_DEN_REASON)))
 }
 
 lin_coefs <- function(o, f) {
@@ -374,7 +398,7 @@ long_agreement <- function(lu, m, feats, adj, des) {
 change_agreement_features <- function(lus, layers) {
   out <- list()
   for (lu in lus) {
-    L <- layers[[lu$layer]]; if (L$spec$unit != "count") next
+    L <- layers[[lu$layer]]; if (L$spec$unit != "count" || long_den_unusable(L, lu$samples)) next
     m <- round(wide(L, lu$samples)[lu$samples, , drop = FALSE]); z <- clr(m)
     for (f in colnames(m)) for (l in levels(lu$g)) for (t in levels(lu$time)[-1]) {
       pr <- paired_values(z[, f], lu, rep(TRUE, nrow(z)), l, t); if (nrow(pr) < 3) next
