@@ -51,6 +51,40 @@ test_that("not run: the default is kept with that caveat, and the report gives t
   expect_no_match(s, "control group has n", fixed = TRUE)
 })
 
+# The whole sentence for each way the simulator can fail, from the decision text the engine itself writes.
+override_row <- function() {
+  x <- calib_input(); choices <- data.frame(layer = x$u$layer, question = "Q4", final_id = "D01")
+  considered <- data.frame(layer = x$u$layer, id = c("D01", "D09"), eligible = "yes")
+  run_override(x$units, x$layers, choices, considered, x$des, x$b)$decisions
+}
+
+test_that("the report's whole sentence for a simulator that could not be fitted names the simulator", {
+  skip_if_not_installed("MIDASim")
+  o <- errlog_sim(); on.exit(errors_stop())
+  testthat::local_mocked_bindings(MIDASim.setup = function(...) stop("forced simulator setup failure"), .package = "MIDASim")
+  d <- override_row()
+  expect_equal(nrow(d), 1); expect_equal(d$datasets, 0); expect_equal(d$final_id, "D01")
+  expect_identical(d$decision, "not run: the simulator could not be fitted to the reference samples (forced simulator setup failure)")
+  s <- override_sentence(d)
+  expect_identical(s, paste0("For treated vs control at timepoint T0, block none: the default method could not be checked on simulated data from your controls ",
+                             "(the simulator could not be fitted to the reference samples (forced simulator setup failure)). ",
+                             "The default was kept on the strength of published benchmarks only."))
+  expect_no_match(s, "control group has n", fixed = TRUE)
+  x <- utils::read.csv(file.path(o, "provenance", "errors.csv"), stringsAsFactors = FALSE)
+  expect_identical(x$message[x$place == "override simulator fit"], "forced simulator setup failure")
+})
+
+test_that("the report's whole sentence when no data set can be simulated names the simulator", {
+  skip_if_not_installed("MIDASim")
+  errlog_sim(); on.exit(errors_stop())
+  break_modify("all")
+  s <- override_sentence(override_row())
+  expect_identical(s, paste0("For treated vs control at timepoint T0, block none: the default method could not be checked on simulated data from your controls ",
+                             "(only 0 of 6 data sets could be simulated from the reference samples (at least 6 needed, rule R-CALMIN): forced simulator failure). ",
+                             "The default was kept on the strength of published benchmarks only."))
+  expect_no_match(s, "control group has n", fixed = TRUE)
+})
+
 test_that("the report's sentence for a small control group is the one it was", {
   d <- data.frame(contrast = "b vs a", timepoint = "all", block = "all", datasets = 0, n_reference = 3, default_ok_fits = NA, fits_needed = NA,
                   decision = "not run: reference group n = 3, fewer than 10 (rule R-MINSIM)")
