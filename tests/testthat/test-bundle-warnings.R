@@ -20,6 +20,7 @@ da_rows <- function(l) l$question %in% c("Q4", "Q7") | (l$question == "Q6" & !gr
 # ---- reading the warnings -----------------------------------------------------------------------------------------
 
 test_that("the wording and the names are kept in one place", {
+  expect_true(is.character(STATUS_SENTENCE) && length(STATUS_SENTENCE) == 1 && nzchar(STATUS_SENTENCE))
   expect_true(is.character(DA_LABEL) && length(DA_LABEL) == 1 && nzchar(DA_LABEL))
   expect_match(DA_LABEL, "differential abundance", ignore.case = TRUE); expect_match(DA_LABEL, "not validated", ignore.case = TRUE)
   expect_identical(BUNDLE_WARNINGS_FILE, "00_input_check/bundle_warnings.csv")
@@ -38,6 +39,13 @@ test_that("bundle_warnings: none means NULL; text is kept as written; other valu
 })
 
 # ---- a whole run with no warnings ----------------------------------------------------------------------------------
+
+test_that("the engine's overall status line is in every report, once, near the top, apart from the label (PENDING USER: it widens the approved wording)", {
+  x <- run_fixture("main"); txt <- report_text(x$o)
+  expect_equal(lengths(regmatches(txt, gregexpr(STATUS_SENTENCE, txt, fixed = TRUE))), 1)
+  expect_match(paste(utils::head(strsplit(txt, "\n")[[1]], 12), collapse = "\n"), STATUS_SENTENCE, fixed = TRUE)
+  l <- res_csv(x, "05_leads/leads.csv"); expect_false(any(grepl(STATUS_SENTENCE, c(l$caveats, l$flags), fixed = TRUE)))
+})
 
 test_that("no warnings key: no flag, no file, no block; the label is still there", {
   x <- run_fixture("main"); l <- res_csv(x, "05_leads/leads.csv")
@@ -61,7 +69,7 @@ test_that("no warnings key: no flag, no file, no block; the label is still there
 test_that("with warnings: full text once in the report and in the file; every leads row flagged with the short caveat", {
   b <- with_warnings(toy("main"), WARNINGS); o <- out_dir(); suppressMessages(suppressWarnings(run_compendium(b, o)))
   f <- utils::read.csv(file.path(o, BUNDLE_WARNINGS_FILE), stringsAsFactors = FALSE)
-  expect_equal(nrow(f), 4); expect_identical(f$warning[1:2], c("Counts hold only detected genes.", "Check <b>this</b> & `that`."))
+  expect_equal(nrow(f), 4); expect_identical(f$warning, c("Counts hold only detected genes.", "Check <b>this</b> & `that`.", "42", "list(a = 1)")); expect_equal(f$number, 1:4)
   expect_identical(f$text, c(TRUE, TRUE, FALSE, FALSE))
   l <- csv_of(o, "05_leads/leads.csv")
   expect_true(all(grepl(BUNDLE_WARNINGS_FLAG, flags_of(l), fixed = TRUE)))
