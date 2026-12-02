@@ -11,6 +11,7 @@ WARNINGS <- list("Counts hold only detected genes.", "Check <b>this</b> & `that`
 SHORT <- "the bundle supplied 4 warning(s): see the report and 00_input_check/bundle_warnings.csv"
 
 with_warnings <- function(b, w) { m <- yaml::read_yaml(file.path(b, "manifest.yaml")); m$warnings <- w; yaml::write_yaml(m, file.path(b, "manifest.yaml")); b }
+csv_of <- function(o, f) utils::read.csv(file.path(o, f), stringsAsFactors = FALSE)
 report_text <- function(o) paste(readLines(file.path(o, "report", "compendium_report.md"), warn = FALSE), collapse = "\n")
 section_of <- function(txt, q) { p <- strsplit(txt, "\n## ", fixed = TRUE)[[1]]; p[grepl(sprintf("^[0-9]+\\. %s\\.", q), p)] }
 flags_of <- function(l) ifelse(is.na(l$flags), "", l$flags)
