@@ -1,5 +1,5 @@
 # warnings.R: what the engine says about a bundle's own warnings and about differential abundance (E1; approved
-# 2026-11-29, option A; the form is provisional until the user confirms it).
+# 2026-11-29, option A; the form approved 2026-12-02).
 # The wording and the names live here and nowhere else: a change is an edit of this file.
 
 # Differential abundance is labelled "not validated" until a pre-registered validation passes. The label is removed by
@@ -8,7 +8,7 @@ DA_LABEL <- "differential abundance not validated"
 DA_FLAG <- "da_not_validated"
 DA_SENTENCE <- sprintf("**Note: %s.** The engine's methods for differential abundance have not passed a pre-registered validation, so read these results as things worth a closer look, not findings.", DA_LABEL)
 
-# PENDING USER (it widens the approved wording; a reviewer's addition): one line on the engine's overall status, at the top
+# One line on the engine's overall status (a reviewer's addition, approved 2026-12-02), at the top
 # of every report. To remove it, make status_lines() return NULL.
 STATUS_SENTENCE <- "This engine version has no validated release; differential abundance in particular did not pass its check against published results."
 status_lines <- function() c(paste0("> ", STATUS_SENTENCE), "")
