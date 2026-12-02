@@ -1,3 +1,17 @@
+# seqcompendium 0.0.0.9008
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fix (E5, approved 2026-11-30 and 2026-12-01)
+
+- A longitudinal run no longer stops on a layer with denominators where one is missing, zero or below for a sample.
+  That comparison (layer, predictor and block, all timepoints and groups) is not testable: one differential-abundance
+  row, one feature-change row and its feature-set rows say "a denominator is missing or zero for a sample in this
+  comparison", and the report says to give every sample a denominator, or none. No model, agreement method or LEfSe is
+  run for it and no sample is dropped. Longitudinal leave-one-out is guarded the same way.
+- Limits: one bad denominator leaves every feature of the comparison untested, including by methods that need no
+  denominator. Diversity, composition and presence results are unchanged.
+
 # seqcompendium 0.0.0.9007
 
 Not a release: the engine is not validated and no version is tagged.

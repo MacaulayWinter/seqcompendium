@@ -148,6 +148,8 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   q5 <- timed("Q5 presence", q5_presence(units, lc$layers, des))
   if (!is.null(q5$results)) q5$results <- agreement_labels(q5$results, q5$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "feature"))
   q7 <- timed("Q7 sets", q7_sets(q4$for_q7, lc$layers, if (long || is.null(scr)) list() else scr$drop))
+  # Q7 ranks by Q4's results, so a comparison Q4 could not test for its denominators says the same at each timepoint (E5).
+  if (long) q7$skipped <- bind_rows(list(q7$skipped, long_den_q7(units, q4$no_denominator)))
   if (!is.null(q7$results)) q7$results <- agreement_labels(q7$results, q7$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "set_column", "feature"))
   # The simulation's minimum detectable effect onto each Q4 result (D29c).
   if (!is.null(q4$results) && !is.null(ov$decisions)) {
@@ -177,7 +179,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
 
   q6 <- NULL
   if (long) {
-    q6 <- list(alpha = q2l$change, features = q4$change, composition = q6_composition(lus, lc$layers))
+    q6 <- list(alpha = q2l$change, features = q4$change, composition = q6_composition(lus, lc$layers), skipped = q4$no_denominator)
     a6a <- change_agreement_alpha(lus, q2$per_sample); a6f <- change_agreement_features(lus, lc$layers)
     if (!is.null(q6$alpha)) q6$alpha <- agreement_labels(q6$alpha, a6a, c("layer", "predictor", "group", "change", "block", "q_order"))
     if (!is.null(q6$features)) q6$features <- agreement_labels(q6$features, a6f, c("layer", "predictor", "group", "change", "block", "feature"))
