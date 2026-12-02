@@ -174,6 +174,11 @@ write_report <- function(out, ctx) {
                                    rule("R-GEE"), length(unique(stats::na.omit(des$study[[des$subject]]))))
     else "Alternatives: LinDA or ANCOM-BC2, ALDEx2, and Wilcoxon on CLR (`04_agreement/Q4.csv`). LEfSe is shown for comparison only (`04_agreement/Q4_describe_only.csv`, F1); it is known to give many false positives.",
     "03_results/Q4_differential/results.csv", "04_agreement/Q4.csv")
+  # A longitudinal comparison left untested for its denominators (E5), with what to do about it.
+  nd <- res$q4$no_denominator
+  if (!is.null(nd)) for (i in seq_len(nrow(nd)))
+    add(sprintf("- Layer `%s`, predictor `%s`, block %s: differential abundance (Q4), feature change over time (Q6) and feature sets (Q7) are not testable, because %s. Give every sample a denominator, or none.",
+                nd$layer[i], nd$predictor[i], nd$block[i], nd$reason[i]), "")
   if (!is.null(res$override$calibration)) add("The full simulation check: every eligible method's false discovery rate and power on the simulated data sets (half with no planted difference, half with 10% of features planted at fold change 2), whatever the decision (`02_method_choice/simulation/calibration.csv`):", "",
                                               md_table(res$override$calibration, c("contrast", "timepoint", "block", "n_reference", "method_id", "datasets", "failed_fits", "fdr", "power")), "")
   feature_block(res$q5$results, "## 11. Q5. Which features differ in presence?",

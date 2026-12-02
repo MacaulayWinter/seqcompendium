@@ -227,8 +227,10 @@ loo_long <- function(r, lus, layers, des, q2_per_sample, kind = c("q2", "q4", "q
       y <- ps$hill[match(lu$samples, ps$sample)]; fam <- "lmer"; den <- NULL
       if (!x$method_id %in% c("L01")) { r$loo_stable[i] <- "not run: this result came from a fallback test"; next }
     } else {
-      L <- layers[[x$layer]]; m <- round(wide(L, lu$samples)[lu$samples, , drop = FALSE]); y <- m[, x$feature]
-      den <- if (!is.null(L$spec$denominators)) as.numeric(L$denominators[[names(L$spec$denominators$columns)[1]]][match(lu$samples, L$denominators$sample)]) else rowSums(m)
+      L <- layers[[x$layer]]
+      if (long_den_unusable(L, lu$samples)) { r$loo_stable[i] <- paste("not run:", LONG_DEN_REASON); next }
+      m <- round(wide(L, lu$samples)[lu$samples, , drop = FALSE]); y <- m[, x$feature]
+      den <- if (!is.null(L$spec$denominators)) long_den(L, lu$samples) else rowSums(m)
       fam <- switch(x$method_id, L02 = "nb", R02mm = "zinb", NA)
       if (is.na(fam)) { r$loo_stable[i] <- sprintf("not run: leave-one-out for %s is built for the mixed models only", x$method_id); next }
     }
