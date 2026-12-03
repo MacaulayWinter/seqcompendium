@@ -28,7 +28,8 @@ test_that("E1-M4: controls never enter a result, and every control is listed", {
 
 test_that("E1-M4: a design with no controls warns, and flags every lead", {
   o2 <- out_dir(); l2 <- run_compendium(toy("no_controls"), o2)
-  expect_true(all(l2$flags == "no_controls"))
+  # E1: Q4 and Q7 rows also carry the differential-abundance label, so the flag is checked as one of the flags
+  expect_true(all(grepl("no_controls", l2$flags, fixed = TRUE)))
   expect_true(any(grepl("Warning: this design has no control samples", readLines(file.path(o2, "report", "compendium_report.md")))))
 })
 
