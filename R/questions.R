@@ -12,14 +12,23 @@ bind_rows <- function(l) {
 # Q0: which features look like contaminants? decontam's prevalence method,
 # negative controls (F8) against study samples. Flagged features are never
 # removed (C24): they carry a flag, and their leads cannot reach tier 1.
+# A negative control whose counts are all zero is a clean blank: it was left out of the layer with the other empty
+# samples (D49), and is put back here only, as a row of zeros (E2). Controls stay out of every other question.
+declared_negatives <- function(des) des$controls$sample[grepl("^negative_", des$controls$kind)]
+# A usable negative control of a layer is a declared one with data in it, or one left out for a total of 0.
+q0_negatives <- function(L, neg) list(present = intersect(neg, unique(L$data$sample)), empty = intersect(neg, L$empty))
+
 q0_contaminants <- function(layers, des) {
-  neg <- des$controls$sample[grepl("^negative_", des$controls$kind)]
+  neg <- declared_negatives(des)
   if (!length(neg)) return(NULL)
   bind_rows(lapply(names(layers), function(nm) {
     L <- layers[[nm]]
     if (L$spec$unit != "count") return(NULL)
+    n <- q0_negatives(L, neg)
+    if (!length(n$present) && !length(n$empty)) return(NULL)   # said by q0_notes
     s <- c(des$study$sample, neg)
     m <- wide(L, s); m <- m[intersect(s, rownames(m)), , drop = FALSE]
+    if (length(n$empty)) m <- rbind(m, matrix(0, length(n$empty), ncol(m), dimnames = list(n$empty, colnames(m))))
     is_neg <- rownames(m) %in% neg
     x <- suppressWarnings(decontam::isContaminant(m, neg = is_neg, method = "prevalence", threshold = 0.1))
     data.frame(layer = nm, feature = rownames(x), prevalence_in_negatives = colMeans(m[is_neg, , drop = FALSE] > 0),
@@ -27,6 +36,21 @@ q0_contaminants <- function(layers, des) {
                possible_contaminant = x$contaminant %in% TRUE, row.names = NULL)
   }))
 }
+
+# What Q0 has to say about each count layer's blanks (E2): how many empty ones were kept, and the reason where no usable
+# one remains. NULL when no negative control is declared (the leads and report say that themselves).
+q0_notes <- function(layers, des) {
+  neg <- declared_negatives(des)
+  if (!length(neg)) return(NULL)
+  bind_rows(lapply(names(layers), function(nm) {
+    L <- layers[[nm]]
+    if (L$spec$unit != "count") return(NULL)
+    n <- q0_negatives(L, neg)
+    data.frame(layer = nm, empty_kept = length(n$empty), reason = if (length(n$present) || length(n$empty)) NA_character_ else
+      sprintf("no usable negative control in layer `%s`: none of the %d declared negative control(s) has data in it, so contaminants cannot be checked", nm, length(neg)))
+  }))
+}
+clean_blanks_text <- function(n) sprintf("%d negative control(s) had no counts and were kept as clean blanks", n)
 
 Q3_NO_ORDINATION <- "Q3 ordination (picture) skipped"
 

@@ -106,6 +106,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
     write_csv(choices, file.path(out, "02_method_choice", "choices.csv"))
   }
   q0 <- q0_contaminants(lc$layers, des)
+  q0n <- q0_notes(lc$layers, des)
   if (!is.null(q0)) write_csv(q0, file.path(out, "03_results", "Q0_contaminants", "results.csv"))
   a2 <- timed("Q2 agreement", q2_agreement(units, lc$layers, des))
   if (long) {
@@ -191,7 +192,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
     w(q6$alpha, "03_results", "Q6_change", "alpha.csv"); w(q6$features, "03_results", "Q6_change", "features.csv")
     w(q6$composition, "03_results", "Q6_change", "composition.csv"); w(a6a, "04_agreement", "Q6_alpha.csv"); w(a6f, "04_agreement", "Q6_features.csv")
   }
-  res <- list(q0 = q0, q2 = q2, q3 = q3, q4 = q4, q5 = q5, q7 = q7, q6 = q6, override = ov, long = long)
+  res <- list(q0 = q0, q0_notes = q0n, q2 = q2, q3 = q3, q4 = q4, q5 = q5, q7 = q7, q6 = q6, override = ov, long = long)
   leads <- timed("build leads", build_leads(res, lc$layers, des, if (is.null(bw)) 0L else nrow(bw)))
   write_csv(leads, file.path(out, "05_leads", "leads.csv"))
 

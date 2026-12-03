@@ -1,3 +1,17 @@
+# seqcompendium 0.0.0.9010
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fix (E2, approved 2026-11-29, option A; the details are provisional until the user confirms them)
+
+- A negative control whose counts are all zero is a clean blank: it is no longer lost from the contaminant check (Q0)
+  with the other empty samples. The Q0 leads row and the report say how many were kept. Controls stay out of every other
+  question.
+- Where a count layer has no usable negative control (no declared one has data in it), Q0 for that layer is
+  "not testable" with the reason, in the leads and the report, and the run carries on.
+- Limits: real samples with no detected feature are still left out of count layers; other questions' leads do not repeat
+  that contaminants were unchecked; mock recovery is unchanged.
+
 # seqcompendium 0.0.0.9009
 
 Not a release: the engine is not validated and no version is tagged.

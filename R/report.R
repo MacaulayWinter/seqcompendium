@@ -70,7 +70,8 @@ write_report <- function(out, ctx) {
   res <- ctx$res
 
   add("## 7. Q0. Which features look like contaminants?", "")
-  if (is.null(res$q0)) add("Not testable: no negative control samples were declared.", "")
+  q0n <- res$q0_notes; q0_none <- q0n$reason[!is.na(q0n$reason)]
+  if (is.null(res$q0)) add(if (length(q0_none)) sprintf("Not testable: %s.", q0_none) else "Not testable: no negative control samples were declared.", "")
   else {
     fl <- res$q0[res$q0$possible_contaminant, ]
     five("Which features are more common in the negative controls than in the study samples?",
@@ -79,6 +80,8 @@ write_report <- function(out, ctx) {
          "With few negative controls the score is coarse. A feature common in both blanks and samples is not flagged. Flagged features are never removed (C24): they stay in every analysis and their leads cannot reach tier 1.",
          "Not testable: the design has no alternative for Q0.")
     add(sprintf("%d of %d features flagged: %s. Full table: `03_results/Q0_contaminants/results.csv`.", nrow(fl), nrow(res$q0), if (nrow(fl)) paste(fl$feature, collapse = ", ") else "none"), "")
+    for (i in which(q0n$empty_kept > 0)) add(sprintf("Layer `%s`: %s.", q0n$layer[i], clean_blanks_text(q0n$empty_kept[i])), "")
+    for (x in q0_none) add(sprintf("Not testable: %s.", x), "")
   }
 
   add("## 8. Q2. Does within-sample diversity differ?", "")
