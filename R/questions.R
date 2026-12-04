@@ -30,7 +30,12 @@ q0_contaminants <- function(layers, des) {
     m <- wide(L, s); m <- m[intersect(s, rownames(m)), , drop = FALSE]
     if (length(n$empty)) m <- rbind(m, matrix(0, length(n$empty), ncol(m), dimnames = list(n$empty, colnames(m))))
     is_neg <- rownames(m) %in% neg
-    x <- suppressWarnings(decontam::isContaminant(m, neg = is_neg, method = "prevalence", threshold = 0.1))
+    # decontam leaves out any sample whose total is 0, so a row of zeros would never reach its test. Each empty blank
+    # therefore gets a count in one extra column that no other row has, and that column's result is thrown away. The
+    # prevalence method looks only at presence, feature by feature, so no real feature's result depends on the column.
+    tab <- if (length(n$empty)) cbind(m, .empty_blank = as.numeric(rownames(m) %in% n$empty)) else m
+    x <- suppressWarnings(decontam::isContaminant(tab, neg = is_neg, method = "prevalence", threshold = 0.1))
+    x <- x[seq_len(ncol(m)), , drop = FALSE]
     data.frame(layer = nm, feature = rownames(x), prevalence_in_negatives = colMeans(m[is_neg, , drop = FALSE] > 0),
                prevalence_in_study_samples = colMeans(m[!is_neg, , drop = FALSE] > 0), decontam_score = x$p,
                possible_contaminant = x$contaminant %in% TRUE, row.names = NULL)
