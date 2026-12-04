@@ -35,8 +35,10 @@ jobs:
             fail=0
             for v in $VARIANTS; do
               Rscript -e "library(seqcompendium); make_toy_bundle(\"/tmp/b/$v\", \"$v\"); invisible(run_compendium(\"/tmp/b/$v\", \"/tmp/o/$v\", cores = 1))" > /out/$v.log 2>&1
-              echo "$v exit $?" | tee -a /out/status.txt
-              if [ -d /tmp/o/$v ]; then mkdir -p /out/$v && cp -r /tmp/o/$v/0[2-5]* /tmp/o/$v/provenance /out/$v/; else fail=1; fi
+              rc=$?
+              echo "$v exit $rc" | tee -a /out/status.txt
+              [ $rc -eq 0 ] || fail=1
+              if [ -d /tmp/o/$v ]; then mkdir -p /out/$v && cp -r /tmp/o/$v/0[2-5]* /tmp/o/$v/provenance /out/$v/ || fail=1; else fail=1; fi
             done
             exit $fail'
       - name: Keep the result tables
