@@ -1,0 +1,48 @@
+# Runs every invented toy bundle at default settings on GitHub's x86_64 machines and keeps the result tables,
+# to be compared with the Mac's (arm64) run. Started by hand only. No research data: bundles are made in the run.
+name: Cross-processor results
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: Toy bundles, default settings (part ${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            variants: main no_controls copy_null planted planted_da spread zeroinfl_few zeroinfl_many presence no_denominator proportions
+          - part: 2
+            variants: long_planted long_div few_subjects long40 long4tp long_zeroinfl fragile
+          - part: 3
+            variants: calib calib_mocks6 confounded_batch adjust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the pinned container
+        run: docker build --build-arg SEQCOMPENDIUM_COMMIT="${{ github.sha }}" -t seqcompendium:ci .
+      - name: Run the bundles
+        run: |
+          mkdir -p out
+          docker run --rm --network=none -e VARIANTS="${{ matrix.variants }}" -v "$PWD/out":/out seqcompendium:ci bash -c '
+            export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+            fail=0
+            for v in $VARIANTS; do
+              Rscript -e "library(seqcompendium); make_toy_bundle(\"/tmp/b/$v\", \"$v\"); invisible(run_compendium(\"/tmp/b/$v\", \"/tmp/o/$v\", cores = 1))" > /out/$v.log 2>&1
+              echo "$v exit $?" | tee -a /out/status.txt
+              if [ -d /tmp/o/$v ]; then mkdir -p /out/$v && cp -r /tmp/o/$v/0[2-5]* /tmp/o/$v/provenance /out/$v/; else fail=1; fi
+            done
+            exit $fail'
+      - name: Keep the result tables
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: results-part-${{ matrix.part }}
+          path: out/
+          retention-days: 30
