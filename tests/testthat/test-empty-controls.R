@@ -50,6 +50,27 @@ test_that("one empty blank, one with counts: both count, so prevalence in the ne
   expect_match(q0_lead(b)$caveats, "1 negative control(s) had no counts and were kept as clean blanks", fixed = TRUE)
 })
 
+# Added after the first container run: decontam itself leaves out all-zero samples (with a warning the engine
+# silences), so a blank could be counted in the prevalence column and still be missing from the test. The two bundles
+# below differ only in one feature's presence in one blank, so every other feature's score must be the same.
+test_that("an empty blank takes part in the contaminant test itself, not only in the prevalence column", {
+  one_count <- function(b, sample, feature) edit(b, LAYER, function(x) { x$value[x$sample == sample] <- "0"; x$value[x$sample == sample & x$feature == feature] <- "1"; x })
+  qa <- q0_of(run_quiet(toy("main"))); f <- qa$feature[1]
+  empty <- q0_of(run_quiet(zero_samples(toy("main"), "BLANK1"))); nearly <- q0_of(run_quiet(one_count(toy("main"), "BLANK1", f)))
+  expect_setequal(empty$feature, qa$feature)   # nothing added to or lost from the results
+  e <- empty[empty$feature != f, ]; n <- nearly[match(e$feature, nearly$feature), ]
+  expect_gt(sum(!is.na(e$decontam_score)), 0)
+  expect_equal(e$decontam_score, n$decontam_score)
+  expect_identical(e$possible_contaminant, n$possible_contaminant)
+})
+
+test_that("every blank empty: the test is still run against them, and nothing is flagged", {
+  q0 <- q0_of(run_quiet(zero_samples(toy("main"), c("BLANK1", "BLANK2"))))
+  tested <- q0$decontam_score[q0$prevalence_in_study_samples > 0.2]
+  expect_gt(length(tested), 0); expect_false(anyNA(tested)); expect_true(all(tested >= 0.5))
+  expect_false(any(q0$possible_contaminant)); expect_setequal(q0$feature, q0_of(run_quiet(toy("main")))$feature)
+})
+
 test_that("blanks that all have counts: Q0 is as it was, with no mention of empty blanks", {
   x <- run_fixture("main"); l <- res_csv(x, "05_leads/leads.csv"); l <- l[l$question == "Q0", ]
   expect_no_match(l$caveats, "no counts", fixed = TRUE)
