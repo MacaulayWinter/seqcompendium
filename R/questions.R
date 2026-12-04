@@ -55,7 +55,7 @@ q0_notes <- function(layers, des) {
       sprintf("no usable negative control in layer `%s`: none of the %d declared negative control(s) has data in it, so contaminants cannot be checked", nm, length(neg)))
   }))
 }
-clean_blanks_text <- function(n) sprintf("%d negative control(s) had no counts and were kept as clean blanks", n)
+clean_blanks_text <- function(n) sprintf("%d negative control(s) had no counts in the supplied table and were counted as clean blanks", n)
 
 Q3_NO_ORDINATION <- "Q3 ordination (picture) skipped"
 

@@ -36,8 +36,8 @@ test_that("two empty blanks: Q0 still runs, with the blanks as clean blanks, and
   q0 <- q0_of(o)
   expect_gt(nrow(q0), 0); expect_true(all(q0$prevalence_in_negatives == 0)); expect_false(any(q0$possible_contaminant))
   l <- q0_lead(o); expect_equal(nrow(l), 1); expect_identical(l$status, "described")
-  expect_match(l$caveats, "2 negative control(s) had no counts and were kept as clean blanks", fixed = TRUE)
-  expect_match(report_text_e2(o), "2 negative control(s) had no counts and were kept as clean blanks", fixed = TRUE)
+  expect_match(l$caveats, "2 negative control(s) had no counts in the supplied table and were counted as clean blanks", fixed = TRUE)
+  expect_match(report_text_e2(o), "2 negative control(s) had no counts in the supplied table and were counted as clean blanks", fixed = TRUE)
 })
 
 test_that("one empty blank, one with counts: both count, so prevalence in the negatives is out of two", {
@@ -47,7 +47,7 @@ test_that("one empty blank, one with counts: both count, so prevalence in the ne
   expect_gt(length(contam), 0)
   expect_true(all(qb$prevalence_in_negatives[qb$feature %in% contam] <= 0.5))
   expect_true(all(qb$prevalence_in_negatives <= 0.5))
-  expect_match(q0_lead(b)$caveats, "1 negative control(s) had no counts and were kept as clean blanks", fixed = TRUE)
+  expect_match(q0_lead(b)$caveats, "1 negative control(s) had no counts in the supplied table and were counted as clean blanks", fixed = TRUE)
 })
 
 # Added after the first container run: decontam itself leaves out all-zero samples (with a warning the engine
