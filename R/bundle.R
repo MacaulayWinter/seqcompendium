@@ -103,6 +103,7 @@ check_layers <- function(layers, md) {
       tot <- tapply(x, d$sample, sum)
       empty <- names(tot)[!is.na(tot) & tot == 0]
       if (length(empty)) {
+        layers[[nm]]$empty <- empty   # remembered for the contaminant check, where an empty negative control is a clean blank (E2)
         layers[[nm]]$data <- layers[[nm]]$data[!layers[[nm]]$data$sample %in% empty, , drop = FALSE]
         notes[[length(notes) + 1]] <- data.frame(check = sprintf("layer %s", nm), status = "note",
           message = sprintf("%d sample(s) have a total of 0 in layer `%s` and are left out of it (nothing can be estimated from an empty sample): %s.", length(empty), nm, paste(empty, collapse = ", ")))

@@ -95,9 +95,13 @@ build_leads <- function(res, layers, des, n_bundle_warnings = 0L) {
     rows[[length(rows) + 1]] <- lead_row(lead_id = sprintf("Q0-%s", nm), status = "described", question = "Q0", layer = nm,
       feature = if (length(fl)) paste(fl, collapse = "; ") else "none flagged", method = METHOD_NAMES[["N11"]], method_role = "default",
       agreement = "0/0", agreement_label = "not testable",
-      caveats = sprintf("%d of %d features flagged as possible contaminants; flagged features stay in every analysis (C24)", length(fl), nrow(x)),
+      caveats = paste(c(sprintf("%d of %d features flagged as possible contaminants; flagged features stay in every analysis (C24)", length(fl), nrow(x)),
+                        if (any(res$q0_notes$layer == nm & res$q0_notes$empty_kept > 0)) clean_blanks_text(res$q0_notes$empty_kept[res$q0_notes$layer == nm])), collapse = "; "),
       flags = if (length(fl)) "possible_contaminant" else NA, result_file = "03_results/Q0_contaminants/results.csv")
   }
+  # A count layer where no usable blank remains says so (E2).
+  for (i in which(!is.na(res$q0_notes$reason))) rows[[length(rows) + 1]] <- lead_row(lead_id = sprintf("Q0-%s", res$q0_notes$layer[i]), status = "not_testable",
+    question = "Q0", layer = res$q0_notes$layer[i], feature = "all", caveats = res$q0_notes$reason[i])
   rows <- c(rows,
     list(as_leads(res$q2$results, "Q2", NULL, base_caveats, NULL, "03_results/Q2_alpha/results.csv", des), skipped_rows(res$q2$skipped, "Q2")),
     list(as_leads(res$q3$results, "Q3", NULL, base_caveats, NULL, "03_results/Q3_composition/results.csv", des), skipped_rows(res$q3$skipped, "Q3")),
