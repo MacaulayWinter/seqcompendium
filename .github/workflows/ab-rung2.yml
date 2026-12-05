@@ -1,0 +1,56 @@
+# One-off check for pull request 34: the main code and the branch run one after the other in one container on one
+# runner, so that the processor cannot differ between them. Invented toy data only. This branch is not for merging.
+name: Same-runner check (rung 2)
+
+on:
+  push:
+    branches: [ab-rung2-check]
+
+permissions:
+  contents: read
+
+jobs:
+  ab:
+    name: main, branch, main again on one runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      MAIN_SHA: 7e5dab7d68a2ee608c851e6d41b54a41323f57ec
+      FIX_SHA: aedc5cf2e94a6ebeb4fe89e34912e7cccec34a0e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.MAIN_SHA }}
+          path: main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.FIX_SHA }}
+          path: fix
+      - name: Build the pinned container (from main)
+        run: docker build --build-arg SEQCOMPENDIUM_COMMIT="$MAIN_SHA" -t seqcompendium:ci main
+      - name: Run main, branch, main
+        run: |
+          mkdir -p out && lscpu > out/lscpu.txt
+          docker run --rm --network=none -e MAIN_SHA -e FIX_SHA -v "$PWD/main":/src/main:ro -v "$PWD/fix":/src/fix:ro -v "$PWD/out":/out seqcompendium:ci bash -c '
+            set -e
+            export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+            for s in main fix; do
+              cp -r /src/$s /tmp/src_$s && mkdir -p /tmp/lib_$s
+              if [ $s = main ]; then sha=$MAIN_SHA; else sha=$FIX_SHA; fi
+              SEQCOMPENDIUM_COMMIT=$sha R CMD INSTALL --no-test-load -l /tmp/lib_$s /tmp/src_$s > /out/install_$s.log 2>&1
+            done
+            R_LIBS=/tmp/lib_main Rscript -e "library(seqcompendium); make_toy_bundle(\"/tmp/bundle\", \"long_zeroinfl\")" > /out/bundle.log 2>&1
+            for run in main1 fix main2; do
+              s=${run%[12]}
+              cp -r /tmp/bundle /tmp/b_$run
+              R_LIBS=/tmp/lib_$s Rscript -e "library(seqcompendium); cat(find.package(\"seqcompendium\"), as.character(packageVersion(\"seqcompendium\")), \"\n\"); invisible(run_compendium(\"/tmp/b_$run\", \"/tmp/o_$run\", cores = 1))" > /out/$run.log 2>&1
+              mkdir -p /out/$run && cp -r /tmp/o_$run/0[2-5]* /tmp/o_$run/provenance /out/$run/
+              echo "$run done"
+            done'
+      - name: Keep the result tables
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ab-results
+          path: out/
+          retention-days: 30
