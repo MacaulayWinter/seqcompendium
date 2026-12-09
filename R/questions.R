@@ -74,6 +74,7 @@ q3_composition <- function(units, layers, des = NULL) {
     dat <- if (is.null(ud$cov)) data.frame(g = g) else data.frame(ud$cov, g = g)
     fml <- function(lhs) stats::as.formula(paste(lhs, "~", cov_terms(ud$cov), "g"))
     d <- composition_distance(m)
+    if (is.null(d)) { notes[[i]] <- cbind(key, reason = COMPOSITION_FAILED_REASON); next }
     # by = "margin": the g row is adjusted for the covariates (D24).
     set.seed(seed_for(31)); pm <- vegan::adonis2(fml("d"), data = dat, permutations = rule("R-PERM"), by = "margin")
     pm <- pm[rownames(pm) == "g", , drop = FALSE]

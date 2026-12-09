@@ -85,4 +85,10 @@ den_unusable <- function(den) anyNA(den) || any(!is.finite(den)) || any(den <= 0
 # with counts no distance is computed and the comparison says why.
 MIN_COMPOSITION_FEATURES <- 3L
 COMPOSITION_REASON <- sprintf("fewer than %d features have counts in this comparison, so the composition distance (robust Aitchison) cannot be computed", MIN_COMPOSITION_FEATURES)
-composition_distance <- function(m) if (ncol(m) < MIN_COMPOSITION_FEATURES) NULL else vegan::vegdist(m, method = "robust.aitchison")
+# The method also fails on some sparse data with 3 or 4 features (a singular system; about 1 in 20 random sparse sets), so
+# a failure is recorded in provenance/errors.csv and gives NULL, which the callers report as COMPOSITION_FAILED_REASON.
+COMPOSITION_FAILED_REASON <- "the composition distance (robust Aitchison) could not be computed for these samples (the method failed on this data; the message is in provenance/errors.csv)"
+composition_distance <- function(m) {
+  if (ncol(m) < MIN_COMPOSITION_FEATURES) return(NULL)
+  tryCatch(vegan::vegdist(m, method = "robust.aitchison"), error = caught("composition distance (robust Aitchison)", sprintf("%d samples, %d features", nrow(m), ncol(m))))
+}

@@ -97,3 +97,12 @@ test_that("composition_distance: 3 or more features give a distance; fewer give 
   m <- matrix(c(10, 20, 30, 5, 15, 25, 40, 12, 9, 22, 31, 17), 4, 3, dimnames = list(paste0("s", 1:4), c("a", "b", "c")))
   expect_s3_class(composition_distance(m), "dist"); expect_null(composition_distance(m[, 1:2]))
 })
+
+test_that("composition_distance: a failure of the method is recorded and gives NULL, not an R error", {
+  skip_if_not_installed("vegan")
+  m <- matrix(c(6, 5, 0, 0, 11, 0, 9, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1), 6, 3)   # robust Aitchison stops on this one: a singular system
+  o <- errlog(); on.exit(errors_stop(), add = TRUE)
+  expect_error(vegan::vegdist(m, method = "robust.aitchison"))
+  expect_null(composition_distance(m))
+  e <- utils::read.csv(file.path(o, "provenance", "errors.csv")); expect_equal(nrow(e), 1); expect_match(e$place, "composition distance")
+})

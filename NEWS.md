@@ -17,7 +17,8 @@ Not a release: the engine is not validated and no version is tagged. (9011 belon
 - **A group with no sample at one timepoint** no longer leaves a missing feature list in the longitudinal Q4.
 - **Fewer than 3 features with counts** in a comparison: Q3 (and the Q6 composition change and Q3 leave-one-out) skip
   the composition distance (robust Aitchison), which is undefined for 2 parts and failed on about 4 in 10 data sets,
-  and Q3 says why.
+  and Q3 says why. The distance also fails on some sparse data with 3 or 4 features (a singular system, about 1 in 20
+  random sparse sets): that is recorded in `provenance/errors.csv` and Q3 says it could not be computed.
 - Limits: a design with one unusable group falls back for all its predictors; the 3-feature minimum is a technical
   limit of the distance, not a rule in `rules.yaml`; a unit with no usable group level is not reported separately in a
   snapshot design (as before); the calibration step still treats an unusable denominator as before (it records the
