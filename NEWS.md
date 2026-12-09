@@ -4,6 +4,8 @@ Not a release: the engine is not validated and no version is tagged. (9011 belon
 
 ## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
 
+- Q7: a feature set for which the enrichment test gives no p value is now "not testable" (it had a missing status, and the lead table stopped). Found by the sweep row with many extra features.
+- The chance simulation of a method that ignores denominators (LinDA, CLR) uses library size when a sample's denominator is unusable; before, that case stopped the run. With usable denominators nothing changes.
 - **A denominator that is infinite, negative or text** no longer stops the run. The check for a missing or zero
   denominator (E5) now also catches these, in longitudinal and single-timepoint comparisons alike: the comparison is
   "not testable" and the reason now reads "a denominator is missing, zero, negative or not a finite number for a sample
