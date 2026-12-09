@@ -106,3 +106,23 @@ test_that("composition_distance: a failure of the method is recorded and gives N
   expect_null(composition_distance(m))
   e <- utils::read.csv(file.path(o, "provenance", "errors.csv")); expect_equal(nrow(e), 1); expect_match(e$place, "composition distance")
 })
+
+# ---- Q7: a set the enrichment method cannot score ---------------------------------------------------------------------
+# Found by the sweep (features_many): fgsea gives no p value for a set, the status came out missing (NA) and the lead
+# table then stopped on "missing value where TRUE/FALSE needed". A set without a p value is "not_testable", as in Q3 and Q4.
+
+test_that("Q7: a set that fgsea gives no p value for is not testable, and the other sets keep their status", {
+  x <- read_all(toy("main")); u <- first_unit(x); L <- x$layers[[u$layer]]; ud <- unit_data(u, L, x$des)
+  L$spec$feature_columns <- c(L$spec$feature_columns, pathway = "set")
+  fs <- L$features; fs$pathway <- rep(c("setA", "setB", "setC"), length.out = nrow(fs)); L$features <- fs
+  lay <- stats::setNames(list(L), u$layer)
+  set.seed(3); z <- stats::setNames(stats::rnorm(nrow(fs)), fs$feature)
+  fake <- function(sets, stat) data.frame(pathway = names(sets), pval = c(NA, 0.001, 0.9)[seq_along(sets)],
+                                                               NES = c(NA, 2, 0.1)[seq_along(sets)], size = lengths(sets), stringsAsFactors = FALSE)
+  fake <- local({ f <- fake; function(sets, stat) { d <- f(sets, stat); d$leadingEdge <- lapply(sets, utils::head, 1); d } })
+  testthat::local_mocked_bindings(run_fgsea = fake)
+  r <- q7_sets(list(list(unit = u, stat = z, ud = ud, feats = fs$feature)), lay)$results
+  expect_false(anyNA(r$status))
+  expect_identical(r$status[r$feature == "setA"], "not_testable")
+  expect_identical(r$status[r$feature == "setB"], "lead")
+})

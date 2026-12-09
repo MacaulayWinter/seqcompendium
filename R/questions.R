@@ -178,6 +178,8 @@ q5_presence <- function(units, layers, des = NULL) {
 
 # Q7: which feature sets shift together? Pre-ranked fgsea over each `set`
 # column, ranked by Q4's signed z-scores; camera on CLR values agrees.
+run_fgsea <- function(sets, stat) suppressWarnings(fgsea::fgsea(pathways = sets, stats = stat, minSize = 2, maxSize = 1000, eps = 0, nproc = 1))
+
 q7_sets <- function(for_q7, layers, screen_drop = list()) {
   res <- list(); agr <- list(); notes <- list()
   for (i in seq_along(for_q7)) {
@@ -189,11 +191,11 @@ q7_sets <- function(for_q7, layers, screen_drop = list()) {
       sets <- split(fs$feature, fs[[sc]]); sets <- sets[lengths(sets) >= 2 & lengths(sets) < length(x$stat)]
       if (!length(sets)) { notes[[length(notes) + 1]] <- cbind(key, reason = sprintf("set column `%s` has no set of 2 or more features", sc)); next }
       set.seed(seed_for(71))
-      fg <- suppressWarnings(fgsea::fgsea(pathways = sets, stats = sort(x$stat + seq_along(x$stat) * 1e-10, decreasing = TRUE), minSize = 2, maxSize = 1000, eps = 0, nproc = 1))
+      fg <- run_fgsea(sets, sort(x$stat + seq_along(x$stat) * 1e-10, decreasing = TRUE))
       r <- data.frame(set_column = sc, feature = fg$pathway, effect = fg$NES, p = fg$pval, size = fg$size,
                       leading_edge = vapply(fg$leadingEdge, paste, "", collapse = "|"), method_id = "E02", method_role = "default")
       r$q <- stats::p.adjust(r$p, "BH")
-      r$status <- ifelse(r$q <= rule("R-FDR"), "lead", "no_evidence")
+      r$status <- ifelse(!is.finite(r$q), "not_testable", ifelse(r$q <= rule("R-FDR"), "lead", "no_evidence"))   # no p value for a set: not testable
       r$effect_unit <- "normalised enrichment score"
       r$n_reference <- length(u$ref_samples); r$n_level <- length(u$level_samples); r$adjusted_for <- x$ud$adjusted_for
       r <- add_screen_caveat(r, screen_drop[[screen_unit_key(u)]])
