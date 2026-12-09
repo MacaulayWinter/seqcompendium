@@ -78,7 +78,8 @@ loo_q3 <- function(r, units, layers, des) {
         a <- mvabund::anova.manyglm(fit, nBoot = rule("R-BOOT"), resamp = "pit.trap", test = "LR", show.time = "none"); k <- nrow(a$table)
         return(data.frame(sample = s, effect = a$table[k, "Dev"], p = a$table[k, "Pr(>Dev)"]))
       }
-      d <- vegan::vegdist(m, method = "robust.aitchison")
+      d <- composition_distance(m)
+      if (is.null(d)) return(data.frame(sample = s, effect = NA_real_, p = NA_real_))   # fewer than 3 features left without this sample
       set.seed(seed_for(31)); pm <- vegan::adonis2(stats::as.formula(paste("d ~", cov_terms(ud$cov), "g")), data = dat, permutations = rule("R-PERM"), by = "margin")
       data.frame(sample = s, effect = pm["g", "R2"], p = pm["g", "Pr(>F)"])
     }))

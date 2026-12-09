@@ -70,9 +70,10 @@ q3_composition <- function(units, layers, des = NULL) {
     if (L$spec$unit != "count") { notes[[i]] <- cbind(key, reason = sprintf("Q3 for unit %s is built at milestone E8", L$spec$unit)); next }
     if (!u$testable) { notes[[i]] <- cbind(key, reason = u$reason); next }
     ud <- unit_data(u, L, des); m <- ud$m[, colSums(ud$m) > 0, drop = FALSE]; g <- ud$g
+    if (ncol(m) < MIN_COMPOSITION_FEATURES) { notes[[i]] <- cbind(key, reason = COMPOSITION_REASON); next }
     dat <- if (is.null(ud$cov)) data.frame(g = g) else data.frame(ud$cov, g = g)
     fml <- function(lhs) stats::as.formula(paste(lhs, "~", cov_terms(ud$cov), "g"))
-    d <- vegan::vegdist(m, method = "robust.aitchison")
+    d <- composition_distance(m)
     # by = "margin": the g row is adjusted for the covariates (D24).
     set.seed(seed_for(31)); pm <- vegan::adonis2(fml("d"), data = dat, permutations = rule("R-PERM"), by = "margin")
     pm <- pm[rownames(pm) == "g", , drop = FALSE]

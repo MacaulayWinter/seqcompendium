@@ -1,3 +1,28 @@
+# seqcompendium 0.0.0.9012
+
+Not a release: the engine is not validated and no version is tagged. (9011 belongs to the rung-2 pull request.)
+
+## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
+
+- **A denominator that is infinite, negative or text** no longer stops the run. The check for a missing or zero
+  denominator (E5) now also catches these, in longitudinal and single-timepoint comparisons alike: the comparison is
+  "not testable" and the reason now reads "a denominator is missing, zero, negative or not a finite number for a sample
+  in this comparison" (it said "missing or zero"). Text in the denominator column is read as missing.
+- **A method that ignores the denominators** (LinDA, the CLR tests) chosen in a layer whose denominators are unusable
+  no longer fails in its chance simulation: that simulation scales by library size, as in a layer without denominators.
+- **A longitudinal design whose groups cannot be compared over time** (a group column with one level among the usable
+  samples, or a group with fewer than R-MINGRP subjects) no longer fails inside the mixed models. It falls back to
+  per-timepoint analyses, as a design with too few subjects does, and the reason is shown where the longitudinal part
+  would be (Q6 leads row and the report).
+- **A group with no sample at one timepoint** no longer leaves a missing feature list in the longitudinal Q4.
+- **Fewer than 3 features with counts** in a comparison: Q3 (and the Q6 composition change and Q3 leave-one-out) skip
+  the composition distance (robust Aitchison), which is undefined for 2 parts and failed on about 4 in 10 data sets,
+  and Q3 says why.
+- Limits: a design with one unusable group falls back for all its predictors; the 3-feature minimum is a technical
+  limit of the distance, not a rule in `rules.yaml`; a unit with no usable group level is not reported separately in a
+  snapshot design (as before); the calibration step still treats an unusable denominator as before (it records the
+  failed simulations); the case of very many features (370 added to the spread bundle) is not fixed here.
+
 # seqcompendium 0.0.0.9010
 
 Not a release: the engine is not validated and no version is tagged.

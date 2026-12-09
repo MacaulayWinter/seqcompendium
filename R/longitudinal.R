@@ -12,7 +12,29 @@ long_ready <- function(des) {
   if (des$class != "longitudinal") return("the design is not longitudinal (no subject sampled at two or more times)")
   n <- length(unique(stats::na.omit(des$study[[des$subject]])))
   if (n < rule("R-RE")) return(sprintf("only %d subjects, fewer than %d (R-RE), so a subject random effect cannot be estimated; each timepoint is analysed on its own", n, rule("R-RE")))
+  # Groups that cannot be compared over time: the design then falls back, like a design with too few subjects, to
+  # per-timepoint analyses (each of which says when a group is too small), with the reason shown. Judged on the samples that
+  # long_units() uses: a group, a subject and a listed timepoint.
+  for (p in des$grouping) {
+    lv <- des$levels_of(p); if (!length(lv)) next   # no levels listed: no longitudinal unit either
+    d <- des$study[!is.na(des$study[[p]]) & des$study[[des$time]] %in% des$time_order & !is.na(des$study[[des$subject]]), , drop = FALSE]
+    present <- intersect(lv, unique(d[[p]]))
+    if (length(present) < 2)
+      return(sprintf("the group column `%s` has only %s among the samples that can be used (each needs a subject and a timepoint), so there is nothing to compare between groups; each timepoint is analysed on its own",
+                     p, if (length(present)) sprintf("one level (%s)", present) else "no listed level"))
+    n <- vapply(present, function(l) length(unique(d[[des$subject]][d[[p]] == l])), 1L)
+    if (any(n < rule("R-MINGRP")))
+      return(sprintf("group `%s` of `%s` has only %d subject(s), fewer than %d (R-MINGRP), so group differences over time cannot be estimated; each timepoint is analysed on its own",
+                     present[which.min(n)], p, min(n), rule("R-MINGRP")))
+  }
   NULL
+}
+
+# Features that pass the prevalence rule (R-PREV) in at least one group x timepoint cell that has samples. A group with
+# no sample at some timepoint leaves that cell empty: its mean is missing, and a missing mean must not decide.
+long_prevalent <- function(m, g, time) {
+  cell <- interaction(g, time, drop = TRUE)
+  colnames(m)[vapply(seq_len(ncol(m)), function(k) any(tapply(m[, k] > 0, cell, mean) >= rule("R-PREV"), na.rm = TRUE), TRUE)]
 }
 
 # One unit per layer x grouping predictor x block, all timepoints together.
@@ -136,13 +158,13 @@ paired_values <- function(v, lu, ok, l, t) {
 # ---- Q4: per feature, NB mixed model with offset (L02) or LinDA with a subject random effect -----
 
 # A comparison (layer x predictor x block, all timepoints and groups) in a layer with denominators, where one is
-# missing or zero for any of its samples, cannot be fitted with the denominator as offset: it is not testable, nothing
+# missing, zero, negative or not a finite number for any of its samples, cannot be fitted with the denominator as offset: it is not testable, nothing
 # else is fitted in its place and no sample is dropped (E5). The reason is the single-timepoint one (R/q4.R).
-LONG_DEN_REASON <- "a denominator is missing or zero for a sample in this comparison"
-long_den <- function(L, samples) as.numeric(L$denominators[[names(L$spec$denominators$columns)[1]]][match(samples, L$denominators$sample)])
+LONG_DEN_REASON <- "a denominator is missing, zero, negative or not a finite number for a sample in this comparison"
+long_den <- function(L, samples) suppressWarnings(as.numeric(L$denominators[[names(L$spec$denominators$columns)[1]]][match(samples, L$denominators$sample)]))   # text becomes NA, which den_unusable() catches
 long_den_unusable <- function(L, samples) {
   if (is.null(L$spec$denominators)) return(FALSE)
-  den <- long_den(L, samples); anyNA(den) || any(den <= 0)
+  den_unusable(long_den(L, samples))
 }
 # Its one skipped row, used for Q4 and for the Q6 feature changes.
 long_den_row <- function(lu) data.frame(layer = lu$layer, predictor = lu$predictor, contrast = "all contrasts", timepoint = "all", block = lu$block, reason = LONG_DEN_REASON)
@@ -200,7 +222,7 @@ q4_long <- function(lus, layers, des, choices) {
     m <- round(wide(L, lu$samples)[lu$samples, , drop = FALSE])
     denom <- !is.null(L$spec$denominators)
     den <- if (denom) long_den(L, lu$samples) else rowSums(m)
-    feats <- colnames(m)[vapply(seq_len(ncol(m)), function(k) any(tapply(m[, k] > 0, interaction(lu$g, lu$time), mean) >= rule("R-PREV")), TRUE)]
+    feats <- long_prevalent(m, lu$g, lu$time)
     adj <- long_cov(lu, des)
     base <- data.frame(time = lu$time, g = lu$g, subject = lu$subject, off = log(den))
     if (!is.null(adj$cov)) base <- cbind(base, adj$cov)
@@ -455,7 +477,7 @@ q6_composition <- function(lus, layers) {
       if (length(both) < 3) next
       i <- lu$g == l & lu$time %in% c(t0, t) & lu$subject %in% both
       mm <- m[i, colSums(m[i, , drop = FALSE]) > 0, drop = FALSE]; tt <- droplevels(lu$time[i]); sj <- droplevels(lu$subject[i])
-      d <- vegan::vegdist(mm, "robust.aitchison")
+      d <- composition_distance(mm); if (is.null(d)) next   # fewer than 3 features with counts in these samples
       set.seed(seed_for(61))
       pm <- suppressMessages(vegan::adonis2(d ~ tt, data = data.frame(tt = tt), permutations = permute::how(blocks = sj, nperm = rule("R-PERM"))))
       out[[length(out) + 1]] <- data.frame(layer = lu$layer, predictor = lu$predictor, group = l, change = sprintf("%s vs %s", t, t0), block = lu$block,
