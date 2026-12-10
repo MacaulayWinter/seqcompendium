@@ -159,8 +159,8 @@ FITS <- list(D01 = fit_deseq2, D09 = fit_linda, D04 = fit_aldex2, D06 = fit_anco
 
 q4_unit <- function(u, layer, default_id, des = NULL, drop = character(0)) {
   ud <- unit_data(u, layer, des)
-  if (default_id == "D01" && (anyNA(ud$den) || any(ud$den <= 0)))
-    return(list(skip = "a denominator is missing or zero for a sample in this comparison"))
+  if (default_id == "D01" && den_unusable(ud$den))
+    return(list(skip = LONG_DEN_REASON))
   feats <- setdiff(prevalent(ud$m, ud$g), drop)   # drop: features the prevalence screen left out (D70); empty unless its narrow default-apply fired
   if (length(feats) < 2) return(list(skip = "fewer than 2 features pass the prevalence rule (R-PREV)"))
   # A count model has no finite estimate for a feature with no counts in one
@@ -340,7 +340,9 @@ q4_abundance <- function(units, layers, choices, decisions = NULL, des = NULL, s
 # offset) and its own dispersion (method of moments, groups pooled, so no
 # group difference), then the same checks as the real data (CLAUDE.md D21).
 chance_failure_rate <- function(ud, feats, count_model) {
-  off <- offset_of(ud); w <- off / mean(off)
+  # A method that does not use the denominators (LinDA, CLR tests) can be chosen in a layer that has them, with a value that
+  # is unusable for some sample; the simulation then scales by library size, as in a layer without denominators.
+  off <- if (den_unusable(ud$den)) ud$lib else offset_of(ud); w <- off / mean(off)
   y <- round(ud$m[, feats, drop = FALSE])
   rate <- colMeans(y / w)
   v <- apply(y / w, 2, stats::var)
