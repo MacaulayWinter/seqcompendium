@@ -266,7 +266,9 @@ q4_long <- function(lus, layers, des, choices) {
           fA <- fit_glmm_nb(fits[[f]]$d, formA, zi = TRUE); fB <- fit_glmm_nb(fits[[f]]$d, formB, zi = TRUE)
         }
         cA <- glmm_coefs(fA); cB <- glmm_coefs(fB)
-        if (rung == 1L && (is.null(cA) || is.null(cB))) { rung <- 2L; cav <- c(cav, "rung 1 did not fit, so rung 2 (permutation tests on CLR at each timepoint, and paired sign-flip permutation for change)") }
+        # At rung 2 neither model is used, also not the one of the two that did fit: its estimates would stand in Q4 or Q6
+        # rows beside a caveat that says rung 2.
+        if (rung == 1L && (is.null(cA) || is.null(cB))) { rung <- 2L; cA <- cB <- NULL; cav <- c(cav, "rung 1 did not fit, so rung 2 (permutation tests on CLR at each timepoint, and paired sign-flip permutation for change)") }
 
         res[[length(res) + 1]] <- long_feature_rows(lu, f, m, cA, rung, cav, "L02", "log2 fold change (negative binomial mixed model), per unit of the denominator", adj, failed[k], sum(failed) / length(feats), cr$rate, excess_p, whole)
         chg[[length(chg) + 1]] <- long_change_rows(lu, f, m, cB, rung, cav, "L02", adj)
