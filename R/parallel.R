@@ -76,7 +76,7 @@ par_map <- function(tasks, fn, cores = 1L, label = "tasks") {
     par_log_add(label, cores, 1L, if (cores == 1L) "you asked for 1; using 1 (as asked)" else if (n < 2L) "you asked for more than 1, but there is only one task" else "this system cannot fork workers (native Windows R): run the engine in WSL2 or Docker")
     return(lapply(tasks, fn))
   }
-  load_before_seed(DIVNET_LOADS)                                    # before any seed is set (D53)
+  load_before_seed(DIVNET_LOADS)                                    # before any seed is set (D53: written for DivNet; kept, other packages also draw numbers when first loaded)
   Sys.setenv(OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1")
   first <- fn(tasks[[1]]); if (is.null(first)) stop_engine("An internal task returned no result.")
   wc <- worker_count(cores, parallel::detectCores(), available_ram_gb(), peak_rss_gb())

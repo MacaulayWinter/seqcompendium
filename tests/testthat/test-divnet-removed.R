@@ -37,6 +37,16 @@ test_that("the report says plainly that DivNet was removed, why, and what a Q2 '
   expect_match(s, "plug-in Hill numbers on rarefied counts (A01)", fixed = TRUE)
   expect_match(s, "DivNet is no longer part of this check", fixed = TRUE)
   expect_match(s, "rests on this one alternative", fixed = TRUE)
+  expect_match(s, "were not reproducible", fixed = TRUE)
+  expect_false(grepl("first call", s, fixed = TRUE))
   expect_match(s, "seed-stability test", fixed = TRUE)
   expect_false(grepl("A04, q = 1 and 2 only", s, fixed = TRUE))
+})
+
+test_that("the first-call loading before the seed (D53) still happens in a multi-core run", {
+  seen <- NULL
+  testthat::local_mocked_bindings(load_before_seed = function(pkgs) { seen <<- pkgs; stop("loaded") }, check_cores = function(cores) cores)
+  skip_if(.Platform$OS.type == "windows")
+  expect_error(par_map(list(1, 2), identity, cores = 2L), "loaded")
+  expect_identical(seen, DIVNET_LOADS)
 })

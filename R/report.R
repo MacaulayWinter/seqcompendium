@@ -283,7 +283,7 @@ override_sentence <- function(d) {
 
 # What the report says about Q2's skewness check: moved comparisons and kept ones are counted apart.
 q2_alternatives_sentence <- function() paste0("Alternative: plug-in Hill numbers on rarefied counts (A01), compared with a Welch test. ",
-  "DivNet is no longer part of this check (it was removed on 2026-12-09: it is slow, its memory grows with the square of the number of features, and its result depended on the random stream of its first call); it may return after a seed-stability test. ",
+  "DivNet is no longer part of this check (it was removed on 2026-12-09 because its p values were not reproducible: they changed with the random seed, by 0.13 to 0.83 in 22 of 24 invented-data groups, and differed between computers, e.g. 0 against 0.334, which flipped calls; it is also slow and its memory grows with the square of the number of features); it may return after a seed-stability test. ",
   "An agreement label for diversity therefore rests on this one alternative: it reads `agreed` or `disagreed`, and `partly agreed` cannot occur.")
 q2_check_sentence <- function(x) sprintf("Residual skewness above %s moves a comparison to the Wilcoxon rank-sum test or, where a snapshot comparison's linear model has covariates, keeps that adjusted model with a caveat: %d of %d comparisons moved and %d kept the adjusted linear model with a caveat (`03_results/Q2_alpha/diagnostics.csv`).",
   rule("R-SKEW"), sum(x$method_id %in% "K02"), nrow(x), sum(x$method_role %in% Q2_KEPT_ROLE))
