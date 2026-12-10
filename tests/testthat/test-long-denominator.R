@@ -2,7 +2,7 @@
 # 2026-12-01, "Approve B+"): the whole layer x predictor x block is not testable, with one Q4 row, one Q6 feature
 # change row and the Q7 rows saying why; nothing is fitted for it. Written before the code it judges. Invented data only.
 
-REASON <- "a denominator is missing or zero for a sample in this comparison"
+REASON <- "a denominator is missing, zero, negative or not a finite number for a sample in this comparison"
 ADVICE <- "Give every sample a denominator, or none."
 DEN <- "layers/toy_counts_denominators.tsv"
 

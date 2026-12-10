@@ -45,7 +45,7 @@ unit_data <- function(u, layer, des = NULL) {
   den <- NULL
   if (!is.null(layer$denominators)) {
     col <- names(layer$spec$denominators$columns)[1]
-    den <- as.numeric(layer$denominators[[col]][match(s, layer$denominators$sample)])
+    den <- suppressWarnings(as.numeric(layer$denominators[[col]][match(s, layer$denominators$sample)]))   # text becomes NA, which den_unusable() catches
   }
   list(m = m, g = g, den = den, lib = rowSums(m), samples = s, cov = adj$cov, adjusted_for = adj$adjusted_for)
 }
@@ -74,3 +74,21 @@ DIVNET_LOADS <- c("doParallel", "foreach", "doSNOW", "snow")
 # The per-sample offset: the denominator when the layer has one, else library
 # size. (Not `%||%`, which keeps only the first element.)
 offset_of <- function(ud) if (is.null(ud$den)) ud$lib else ud$den
+
+# A denominator that cannot be an offset: missing (blank or text), infinite, zero or negative, for any sample.
+# No input check rejects such a value, so every use of the denominators asks this first (E5, D77; found again by the
+# 2026-12-05 mutation sweep, where an infinite one reached the models and stopped the run).
+den_unusable <- function(den) anyNA(den) || any(!is.finite(den)) || any(den <= 0)
+
+# The composition distance (robust Aitchison) is defined by the log-ratios between features: with 2 features there is one
+# log-ratio, and the method's rank estimate fails on some data sets (about 4 in 10 of random ones). Below 3 features
+# with counts no distance is computed and the comparison says why.
+MIN_COMPOSITION_FEATURES <- 3L
+COMPOSITION_REASON <- sprintf("fewer than %d features have counts in this comparison, so the composition distance (robust Aitchison) cannot be computed", MIN_COMPOSITION_FEATURES)
+# The method also fails on some sparse data with 3 or 4 features (a singular system; about 1 in 20 random sparse sets), so
+# a failure is recorded in provenance/errors.csv and gives NULL, which the callers report as COMPOSITION_FAILED_REASON.
+COMPOSITION_FAILED_REASON <- "the composition distance (robust Aitchison) could not be computed for these samples (the method failed on this data; the message is in provenance/errors.csv)"
+composition_distance <- function(m) {
+  if (ncol(m) < MIN_COMPOSITION_FEATURES) return(NULL)
+  tryCatch(vegan::vegdist(m, method = "robust.aitchison"), error = caught("composition distance (robust Aitchison)", sprintf("%d samples, %d features", nrow(m), ncol(m))))
+}

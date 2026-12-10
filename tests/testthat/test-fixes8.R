@@ -130,7 +130,8 @@ CATCHES <- list(
   "questions.R q2_agreement"            = c(logged = 0, not = 2),   # agreement only
   "parallel.R available_ram_gb"         = c(logged = 0, not = 3),   # asking the machine about itself, not a fit
   "parallel.R peak_rss_gb"              = c(logged = 0, not = 1),
-  "run.R write_provenance"              = c(logged = 0, not = 1))
+  "run.R write_provenance"              = c(logged = 0, not = 1),
+  "units.R composition_distance"        = c(logged = 1, not = 0))   # a failing distance is recorded and Q3 says so
 
 test_that("8b (E2): the list of error catches is the one written here", {
   src <- Sys.getenv("SEQCOMPENDIUM_SOURCE", test_path("..", ".."))
