@@ -100,7 +100,7 @@ write_report <- function(out, ctx) {
          q2_check_sentence(x),
          sprintf("A handful of samples per group gives little power: a difference can be real and still not reach q <= %s. Each predictor is compared on its own.%s Hill numbers count features, so one organism or gene split by the database inflates q = 0.%s",
                  rule("R-FDR"), batch_note, if (!nrow(des$controls)) " There are no controls, so contaminant features may be counted as diversity." else ""),
-         paste("Alternatives: plug-in Hill numbers on rarefied counts (A01) and DivNet (A04, q = 1 and 2 only).", agree_summary(x)))
+         paste(q2_alternatives_sentence(), agree_summary(x)))
     add(md_table(x, c("contrast", "timepoint", "block", "q_order", "n_reference", "n_level", "effect", "ci_low", "ci_high", "p", "q", "status", "method_role", "agreement", "agreement_label", "loo_stable")), "")
   }
   if (!is.null(r)) top_leads("Q2")
@@ -282,5 +282,8 @@ override_sentence <- function(d) {
 }
 
 # What the report says about Q2's skewness check: moved comparisons and kept ones are counted apart.
+q2_alternatives_sentence <- function() paste0("Alternative: plug-in Hill numbers on rarefied counts (A01), compared with a Welch test. ",
+  "DivNet is no longer part of this check (it was removed on 2026-12-09: it is slow, its memory grows with the square of the number of features, and its result depended on the random stream of its first call); it may return after a seed-stability test. ",
+  "An agreement label for diversity therefore rests on this one alternative: it reads `agreed` or `disagreed`, and `partly agreed` cannot occur.")
 q2_check_sentence <- function(x) sprintf("Residual skewness above %s moves a comparison to the Wilcoxon rank-sum test or, where a snapshot comparison's linear model has covariates, keeps that adjusted model with a caveat: %d of %d comparisons moved and %d kept the adjusted linear model with a caveat (`03_results/Q2_alpha/diagnostics.csv`).",
   rule("R-SKEW"), sum(x$method_id %in% "K02"), nrow(x), sum(x$method_role %in% Q2_KEPT_ROLE))

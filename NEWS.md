@@ -1,3 +1,19 @@
+# seqcompendium 0.0.0.9013
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Changed: DivNet is no longer part of the default Q2 diversity agreement check (user decision, 2026-12-09: "Leave marked unused")
+
+- Q2's agreement check now uses one alternative: plug-in Hill numbers on rarefied counts (A01), compared with a Welch test.
+  DivNet (A04) is not run, and there is no option to turn it back on. The report says so in plain words.
+- **What an agreement label now means for diversity.** Before, for q = 1 and q = 2 an "agreed" label rested on two
+  alternatives (plug-in and DivNet). Now it rests on one: the label reads `agreed` (1/1) or `disagreed` (0/1), and
+  `partly agreed` cannot occur for Q2 (it already could not for q = 0, or when DivNet was skipped above 2,000 features or
+  did not fit). The k/n shown on each lead row is still there.
+- The rule R-DIVNETMAX and the catalogue row A04 stay, marked unused (the row is now `excluded` with its reason), so DivNet
+  can return after a seed-stability test. DivNet stays pinned in `renv.lock` and `DESCRIPTION`.
+- Limits: no mark names DivNet agreement; the first-call seeding code (D53) is kept and does nothing for Q2 now.
+
 # seqcompendium 0.0.0.9012
 
 Not a release: the engine is not validated and no version is tagged. (9011 belongs to the rung-2 pull request.)
