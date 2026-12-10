@@ -70,7 +70,7 @@ choose_methods <- function(layer_name, layer, considered) {
 agreement_ids <- function(question, layer) {
   denom <- !is.null(layer$spec$denominators)
   switch(question,
-         Q2 = c("A01", "A04"),
+         Q2 = "A01",   # DivNet (A04) is unused since 2026-12-09
          Q3 = c("B01", "B14"),
          Q4 = if (denom) c("D09", "D04", "D17") else c("D06", "D04", "D17"),
          Q5 = "K03",
