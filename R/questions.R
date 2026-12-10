@@ -212,9 +212,10 @@ q7_sets <- function(for_q7, layers, screen_drop = list()) {
   list(results = bind_rows(res), agreement = bind_rows(agr), skipped = bind_rows(notes))
 }
 
-# Q2 agreement set (design C12): plug-in Hill numbers on rarefied counts, and
-# DivNet (Shannon and Simpson, F3, pinned). Each compared with its own test;
-# directions are on the Hill scale (higher = more diverse).
+# Q2 agreement set (design C12): plug-in Hill numbers on rarefied counts, compared with a Welch test; directions are
+# on the Hill scale (higher = more diverse). DivNet (A04) was part of this set until the user's decision of 2026-12-09
+# ("Leave marked unused"): it is no longer run, there is no option to turn it back on, and the rule R-DIVNETMAX and
+# the catalogue row A04 stay, marked unused, so it can return after a seed-stability test.
 q2_agreement <- function(units, layers, des = NULL) {
   out <- list()
   for (u in units) {
@@ -228,20 +229,6 @@ q2_agreement <- function(units, layers, des = NULL) {
       out[[length(out) + 1]] <- cbind(key, q_order = qq, method_id = "A01", effect = mean(h[!a, qq + 1]) - mean(h[a, qq + 1]),
                                       p = if (is.null(t)) NA else t$p.value, note = "plug-in on rarefied counts, Welch test")
     }
-    dv_skip <- if (ncol(m) > rule("R-DIVNETMAX")) sprintf("DivNet not run: %d features, more than %d (rule R-DIVNETMAX; its memory grows with features squared)", ncol(m), rule("R-DIVNETMAX")) else NULL
-    dv <- if (!is.null(dv_skip)) NULL else tryCatch({
-      load_before_seed(DIVNET_LOADS)
-      set.seed(seed_for(22))
-      X <- stats::model.matrix(~ g)
-      utils::capture.output(x <- suppressMessages(suppressWarnings(DivNet::divnet(W = m, X = X, tuning = "fast", ncores = 1))))
-      sh <- breakaway::betta(chats = vapply(x$shannon, function(e) e$estimate, 1), ses = vapply(x$shannon, function(e) e$error, 1), X = X)$table
-      si <- breakaway::betta(chats = vapply(x$simpson, function(e) e$estimate, 1), ses = vapply(x$simpson, function(e) e$error, 1), X = X)$table
-      # Simpson's index falls as diversity rises: its sign is flipped onto the Hill scale.
-      list(c(effect = sh[2, 1], p = sh[2, 3]), c(effect = -si[2, 1], p = si[2, 3]))
-    }, error = function(e) NULL)
-    for (j in 1:2) out[[length(out) + 1]] <- cbind(key, q_order = j, method_id = "A04",
-                                                   effect = if (is.null(dv)) NA else dv[[j]][["effect"]], p = if (is.null(dv)) NA else dv[[j]][["p"]],
-                                                   note = if (!is.null(dv_skip)) dv_skip else if (is.null(dv)) "DivNet did not fit" else if (j == 1) "DivNet Shannon, betta test" else "DivNet Simpson (sign flipped), betta test")
   }
   r <- bind_rows(out)
   if (is.null(r)) return(NULL)

@@ -127,7 +127,7 @@ CATCHES <- list(
   "q4.R q4_agreement"                   = c(logged = 0, not = 1),   # message already in the agreement note
   "q4.R describe_lefse"                 = c(logged = 0, not = 1),   # describe-only
   "questions.R q3_composition"          = c(logged = 1, not = 0),
-  "questions.R q2_agreement"            = c(logged = 0, not = 2),   # agreement only
+  "questions.R q2_agreement"            = c(logged = 0, not = 1),   # agreement only
   "parallel.R available_ram_gb"         = c(logged = 0, not = 3),   # asking the machine about itself, not a fit
   "parallel.R peak_rss_gb"              = c(logged = 0, not = 1),
   "run.R write_provenance"              = c(logged = 0, not = 1),

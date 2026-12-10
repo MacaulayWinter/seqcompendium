@@ -1,4 +1,4 @@
-# seqcompendium 0.0.0.9013
+# seqcompendium 0.0.0.9014
 
 Not a release: the engine is not validated and no version is tagged.
 
@@ -11,9 +11,32 @@ Not a release: the engine is not validated and no version is tagged.
   surviving model.
 - Not changed: how a fit that did not converge is treated.
 
+# seqcompendium 0.0.0.9013
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Changed: DivNet is no longer part of the default Q2 diversity agreement check (user decision, 2026-12-09: "Leave marked unused")
+
+- Q2's agreement check now uses one alternative: plug-in Hill numbers on rarefied counts (A01), compared with a Welch test.
+  DivNet (A04) is not run, and there is no option to turn it back on. The report says so in plain words.
+- **Why.** DivNet's p values were not reproducible on invented data: with 20 different seeds the p value spread was 0.13
+  to 0.83 in 22 of 24 groups (the call differed across seeds in several, for example 16 of 20 and 12 of 20 agreeing), and
+  between two computers the same input gave, for example, 0 against 0.334, which flips the call. It is also slow and its
+  memory grows with the square of the number of features (D41, D42). (The first-call seeding problem of D53 was fixed
+  earlier; it is not the reason.)
+- **The bar for corroboration is lower.** For q = 1 and 2 a Q2 lead used to need both alternatives to agree to read
+  `agreed`; now one method is enough.
+- **What an agreement label now means for diversity.** Before, for q = 1 and q = 2 an "agreed" label rested on two
+  alternatives (plug-in and DivNet). Now it rests on one: the label reads `agreed` (1/1) or `disagreed` (0/1), and
+  `partly agreed` cannot occur for Q2 (it already could not for q = 0, or when DivNet was skipped above 2,000 features or
+  did not fit). The k/n shown on each lead row is still there.
+- The rule R-DIVNETMAX and the catalogue row A04 stay, marked unused (the row is now `excluded` with its reason), so DivNet
+  can return after a seed-stability test. DivNet stays pinned in `renv.lock` and `DESCRIPTION`.
+- Limits: no mark names DivNet agreement; the first-call seeding code (D53) is kept and does nothing for Q2 now.
+
 # seqcompendium 0.0.0.9012
 
-Not a release: the engine is not validated and no version is tagged. (9013 belongs to the rung-2 pull request, which was merged after this one.)
+Not a release: the engine is not validated and no version is tagged. (9014 belongs to the rung-2 pull request, which was merged after this one.)
 
 ## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
 

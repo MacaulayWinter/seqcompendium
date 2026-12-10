@@ -4,7 +4,7 @@
 # A02), then a Welch test of each group against the reference level, within
 # each timepoint and block (never pooled). Benjamini-Hochberg within each
 # contrast x timepoint x block, over the three orders q.
-# The agreement set (rarefied plug-in Hill numbers, DivNet) is in
+# The agreement set (rarefied plug-in Hill numbers; DivNet was removed from it, see q2_agreement) is in
 # questions.R. Not built yet (stated in every result): leave-one-out (E6),
 # adjustment for batch or a second predictor, paired and longitudinal models (E5).
 
