@@ -62,7 +62,7 @@ choose_methods <- function(layer_name, layer, considered) {
     c("Q7", "E02", "pre-ranked fgsea on the Q4 statistic", "the manifest declares a set column"))
   do.call(rbind, lapply(rows, function(r) data.frame(layer = layer_name, question = r[1], default_id = r[2], default_method = r[3],
                                                       rests_on = r[4], default_eligible = if (ok(r[2])) "yes" else "no",
-                                                      override = if (r[1] == "Q4") "see 02_method_choice/override.csv" else "not applicable (the override rule is for Q4)",
+                                                      override = if (r[1] != "Q4") "not applicable (the override rule is for Q4)" else if (ok(r[2])) "see 02_method_choice/override.csv" else "not run: the default method is not eligible",
                                                       final_id = if (ok(r[2])) r[2] else NA_character_,
                                                       rule = "design section 5.2, S1 snapshot table")))
 }

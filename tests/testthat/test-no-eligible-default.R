@@ -16,6 +16,7 @@ test_that("the case is as described: the diet comparison is testable and the Q4 
   expect_true(any(vapply(x$units, function(u) u$predictor == "diet" && u$testable, TRUE)))
   expect_false(any(vapply(x$units, function(u) u$predictor == "group" && u$testable, TRUE)))
   expect_true(is.na(x$choices$final_id[x$choices$question == "Q4"]))
+  expect_equal(x$choices$override[x$choices$question == "Q4"], "not run: the default method is not eligible")
 })
 
 test_that("the override check is not run, and does not stop, when the Q4 default is not eligible", {
