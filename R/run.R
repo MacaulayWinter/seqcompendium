@@ -146,7 +146,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
       z <- sign(r$effect) * stats::qnorm(pmax(r$p, 1e-300) / 2, lower.tail = FALSE)
       list(unit = u, stat = stats::setNames(z, r$feature)[is.finite(z)], ud = unit_data(u, lc$layers[[u$layer]], des), feats = r$feature)
     }))
-  } else q4 <- timed("Q4 differential abundance (primary, agreement methods, LEfSe)", q4_abundance(units, lc$layers, choices, ov$decisions, des, if (is.null(scr)) list() else scr$drop))
+  } else q4 <- timed("Q4 differential abundance (primary, agreement methods, LEfSe)", q4_abundance(units, lc$layers, choices, ov$decisions, des, if (is.null(scr)) list() else scr$drop, considered))
   if (!is.null(q4$results)) q4$results <- agreement_labels(q4$results, q4$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "feature"))
   q5 <- timed("Q5 presence", q5_presence(units, lc$layers, des))
   if (!is.null(q5$results)) q5$results <- agreement_labels(q5$results, q5$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "feature"))

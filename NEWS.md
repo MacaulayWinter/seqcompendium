@@ -1,3 +1,17 @@
+# seqcompendium 0.0.0.9014
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fixed: a one-sample group stopped the whole run
+
+- When a group in any predictor had fewer than 3 samples at a timepoint, every Q4 method became ineligible for that layer.
+  A comparison of another predictor was still testable, so the run stopped in the override check with
+  `non-character object(s)`, and Q4 would have stopped next.
+- The run now carries on. The override check is skipped for that layer, and each Q4 comparison that would have been tested
+  is listed as not testable with the reason (`smallest group is 1, below 3`). Q7 has nothing to rank from them.
+- Not changed: one small group still makes Q4 not testable for every predictor in that layer. That is the existing
+  eligibility rule.
+
 # seqcompendium 0.0.0.9013
 
 Not a release: the engine is not validated and no version is tagged.
