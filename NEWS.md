@@ -1,4 +1,4 @@
-# seqcompendium 0.0.0.9015
+# seqcompendium 0.0.0.9017
 
 Not a release: the engine is not validated and no version is tagged.
 
@@ -10,6 +10,19 @@ Not a release: the engine is not validated and no version is tagged.
 - Leave-one-out is not run on such rows (it is built for the mixed models only), where before it could refit the
   surviving model.
 - Not changed: how a fit that did not converge is treated.
+
+# seqcompendium 0.0.0.9016
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Changed: long studies (speed, step 1)
+
+- `provenance/step_timings.tsv` now also times the longitudinal Q2 and Q4 models, Q6 composition, the two Q6 agreement
+  checks and the three Q6 leave-one-out steps. Before, this time appeared under no step.
+- Leave-one-out for Q6 composition now computes only the PERMANOVA it keeps (one group and one change) for each left-out
+  sample, not every group and change. The results are the same, byte for byte (tested against the old loop).
+- `provenance/errors.csv` can have **fewer rows** than before: errors from the tests that are no longer computed, and whose
+  results were thrown away, are no longer recorded.
 
 # seqcompendium 0.0.0.9014
 
@@ -50,7 +63,7 @@ Not a release: the engine is not validated and no version is tagged.
 
 # seqcompendium 0.0.0.9012
 
-Not a release: the engine is not validated and no version is tagged. (The rung-2 pull request, merged later, is 9015.)
+Not a release: the engine is not validated and no version is tagged. (The rung-2 pull request, merged later, is 9017.)
 
 ## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
 
