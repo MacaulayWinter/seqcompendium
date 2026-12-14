@@ -51,6 +51,9 @@ test_that("V-E7b: the engine's tables, notes and report are kept before the comp
   expect_identical(readLines(file.path(k, "04_agreement__Q4_describe_only.csv")), "04_agreement/Q4_describe_only.csv")
   unlink(o, recursive = TRUE)                                          # the compendium goes; the copies stay
   expect_true(all(file.exists(file.path(k, kept))))
+  sums <- utils::read.delim(file.path(k, "all_csv_md5.tsv"))           # every CSV, including ones not copied
+  expect_identical(sums$file, sort(sums$file, method = "radix"))
+  expect_true(all(c("04_agreement/Q4.csv", "02_method_choice/override.csv") %in% sums$file) && all(grepl("\\.csv$", sums$file)))
   unlink(k, recursive = TRUE)
 })
 
