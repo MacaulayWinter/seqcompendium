@@ -110,7 +110,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   if (!is.null(q0)) write_csv(q0, file.path(out, "03_results", "Q0_contaminants", "results.csv"))
   a2 <- timed("Q2 agreement", q2_agreement(units, lc$layers, des))
   if (long) {
-    q2l <- q2_long(lus, q2$per_sample, des)
+    q2l <- timed("Q2 mixed models over time", q2_long(lus, q2$per_sample, des))
     if (!is.null(q2l$results)) q2$results <- q2l$results
     q2$diagnostics <- q2l$diagnostics
   }
@@ -136,7 +136,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
     write_csv(choices, file.path(out, "02_method_choice", "choices.csv"))
   }
   if (long) {
-    q4 <- q4_long(lus, lc$layers, des, choices)
+    q4 <- timed("Q4 mixed models over time", q4_long(lus, lc$layers, des, choices))
     # Q7 per timepoint, ranked by the mixed model's per-timepoint z-scores.
     q4$for_q7 <- Filter(Negate(is.null), lapply(units, function(u) {
       if (!u$testable || is.null(q4$results)) return(NULL)
@@ -182,13 +182,14 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
 
   q6 <- NULL
   if (long) {
-    q6 <- list(alpha = q2l$change, features = q4$change, composition = q6_composition(lus, lc$layers), skipped = q4$no_denominator)
-    a6a <- change_agreement_alpha(lus, q2$per_sample); a6f <- change_agreement_features(lus, lc$layers)
+    q6 <- list(alpha = q2l$change, features = q4$change, composition = timed("Q6 composition over time", q6_composition(lus, lc$layers)), skipped = q4$no_denominator)
+    a6a <- timed("Q6 agreement on diversity changes", change_agreement_alpha(lus, q2$per_sample))
+    a6f <- timed("Q6 agreement on feature changes", change_agreement_features(lus, lc$layers))
     if (!is.null(q6$alpha)) q6$alpha <- agreement_labels(q6$alpha, a6a, c("layer", "predictor", "group", "change", "block", "q_order"))
     if (!is.null(q6$features)) q6$features <- agreement_labels(q6$features, a6f, c("layer", "predictor", "group", "change", "block", "feature"))
-    q6$alpha <- loo_long(q6$alpha, lus, lc$layers, des, q2$per_sample, "q6a")
-    q6$features <- loo_long(q6$features, lus, lc$layers, des, q2$per_sample, "q6f")
-    q6$composition <- loo_q6_composition(q6$composition, lus, lc$layers)
+    q6$alpha <- timed("leave-one-out Q6 diversity", loo_long(q6$alpha, lus, lc$layers, des, q2$per_sample, "q6a"))
+    q6$features <- timed("leave-one-out Q6 features", loo_long(q6$features, lus, lc$layers, des, q2$per_sample, "q6f"))
+    q6$composition <- timed("leave-one-out Q6 composition", loo_q6_composition(q6$composition, lus, lc$layers))
     w(q6$alpha, "03_results", "Q6_change", "alpha.csv"); w(q6$features, "03_results", "Q6_change", "features.csv")
     w(q6$composition, "03_results", "Q6_change", "composition.csv"); w(a6a, "04_agreement", "Q6_alpha.csv"); w(a6f, "04_agreement", "Q6_features.csv")
   }

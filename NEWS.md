@@ -1,3 +1,16 @@
+# seqcompendium 0.0.0.9016
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Changed: long studies (speed, step 1)
+
+- `provenance/step_timings.tsv` now also times the longitudinal Q2 and Q4 models, Q6 composition, the two Q6 agreement
+  checks and the three Q6 leave-one-out steps. Before, this time appeared under no step.
+- Leave-one-out for Q6 composition now computes only the PERMANOVA it keeps (one group and one change) for each left-out
+  sample, not every group and change. The results are the same, byte for byte (tested against the old loop).
+- `provenance/errors.csv` can have **fewer rows** than before: errors from the tests that are no longer computed, and whose
+  results were thrown away, are no longer recorded.
+
 # seqcompendium 0.0.0.9014
 
 Not a release: the engine is not validated and no version is tagged.
