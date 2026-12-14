@@ -466,13 +466,14 @@ change_agreement_alpha <- function(lus, q2_per_sample) {
 
 # Q6 composition: PERMANOVA of each later timepoint against the first, within
 # each group, permutations restricted within subject (design section 5.2).
-q6_composition <- function(lus, layers) {
+q6_composition <- function(lus, layers, only = NULL) {   # only = list(group, change): that one PERMANOVA (leave-one-out)
   out <- list()
   for (lu in lus) {
     L <- layers[[lu$layer]]; if (L$spec$unit != "count") next
     m <- round(wide(L, lu$samples)[lu$samples, , drop = FALSE])
     for (l in levels(lu$g)) for (t in levels(lu$time)[-1]) {
       t0 <- levels(lu$time)[1]
+      if (!is.null(only) && !(l == only$group && sprintf("%s vs %s", t, t0) == only$change)) next
       s0 <- lu$subject[lu$g == l & lu$time == t0]; s1 <- lu$subject[lu$g == l & lu$time == t]; both <- intersect(s0, s1)
       if (length(both) < 3) next
       i <- lu$g == l & lu$time %in% c(t0, t) & lu$subject %in% both
