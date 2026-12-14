@@ -1,0 +1,355 @@
+# How to read each study folder of the archive: settings for the bundle writer, no data and no sizes.
+
+ArcticFireSoils:
+  meta_file: ArcticFireSoils_meta.tsv
+  id_column: '#SampleID'
+  group_column: Fire
+  reference: Control
+  level: Fire
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ArcticFreshwaters:
+  meta_file: ArcticFreshwaters_meta.tsv
+  id_column: '#SampleID'
+  group_column: Location
+  reference: Lake
+  level: Watershed
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ArcticTransects:
+  meta_file: ArcticTransects_meta.tsv
+  id_column: '#SampleID'
+  group_column: continent
+  reference: NorthAmerica
+  level: Russia
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+BISCUIT:
+  meta_file: BISCUIT_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: control
+  level: CD
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+Blueberry:
+  meta_file: Blueberry_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: Soil
+  level: Rhizosphere
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+Chemerin:
+  meta_file: Chemerin_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: Dalhousie
+  level: PaloAlto
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+Exercise:
+  meta_file: Exercise_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: control
+  level: exercise
+  sample_set: metadata
+  readable: 'yes'
+  note: the rarefied table is a link to outside the archive; samples are those in
+    the metadata and the table
+GWMC_ASIA_NA:
+  meta_file: GWMC_ASIA_NA_metadata.csv
+  id_column: sampleid
+  group_column: comparison
+  reference: Asia
+  level: North America
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+GWMC_HOT_COLD:
+  meta_file: GWMC_HOT_COLD_metadata.csv
+  id_column: sampleid
+  group_column: comparison
+  reference: COLD
+  level: HOT
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+Ji_WTP_DS:
+  meta_file: Ji_WTP_DS_metadata.csv
+  id_column: sampleid
+  group_column: comparison
+  reference: DS
+  level: WTP
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+MALL:
+  meta_file: MALL_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: 'No'
+  level: 'Y'
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+Office:
+  meta_file: Office_metadata.tsv
+  id_column: ''
+  group_column: city
+  reference: sandiego
+  level: toronto
+  sample_set: rarefied
+  readable: 'yes'
+  note: the metadata header names only the group column; sample ids are its first,
+    unnamed column
+art_scher:
+  meta_file: art_scher_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: ART
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+asd_son:
+  meta_file: asd_son_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: ASD
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+cdi_schubert:
+  meta_file: cdi_schubert_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: CDI
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+cdi_vincent:
+  meta_file: cdi_vincent_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: CDI
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+crc_baxter:
+  meta_file: crc_baxter_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: CRC
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+crc_zeller:
+  meta_file: crc_zeller_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: CRC
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+edd_singh:
+  meta_file: edd_singh_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: EDD
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+glass_plastic_oberbeckmann:
+  meta_file: glass_plastic_oberbeckmann_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: glass
+  level: plastic
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+hiv_dinh:
+  meta_file: hiv_dinh_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: HIV
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+hiv_lozupone:
+  meta_file: hiv_lozupone_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: HIV
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+hiv_noguerajulian:
+  meta_file: hiv_noguerajulian_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: HIV
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ibd_gevers:
+  meta_file: ibd_gevers_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: nonIBD
+  level: CD
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ibd_papa:
+  meta_file: ibd_papa_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: nonIBD
+  level: IBD
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ob_goodrich:
+  meta_file: ob_goodrich_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: OB
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ob_ross:
+  meta_file: ob_ross_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: OB
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ob_turnbaugh:
+  meta_file: ob_turnbaugh_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: OB
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ob_zhu:
+  meta_file: ob_zhu_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: OB
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+ob_zupancic:
+  meta_file: ob_zupancic_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: OB
+  sample_set: rarefied
+  readable: 'no'
+  note: no feature is present in 10% of samples; not in the paper's table of 38 studies
+par_scheperjans:
+  meta_file: par_scheperjans_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: PAR
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+sed_plastic_hoellein:
+  meta_file: sed_plastic_hoellein_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: sediment
+  level: plastic
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+sed_plastic_rosato:
+  meta_file: sed_plastic_rosato_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: sediment
+  level: plastic
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+seston_plastic_mccormick:
+  meta_file: seston_plastic_mccormick_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: organic
+  level: plastic
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+sw_plastic_frere:
+  meta_file: sw_plastic_frere_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: seawater
+  level: plastic
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+sw_sed_detender:
+  meta_file: sw_sed_detender_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: seawater
+  level: sediment
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+t1d_alkanani:
+  meta_file: t1d_alkanani_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: T1D
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+t1d_mejialeon:
+  meta_file: t1d_mejialeon_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: H
+  level: T1D
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
+wood_plastic_kesy:
+  meta_file: wood_plastic_kesy_metadata.tsv
+  id_column: sampleid
+  group_column: comparison
+  reference: wood
+  level: plastic
+  sample_set: rarefied
+  readable: 'yes'
+  note: ''
