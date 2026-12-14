@@ -465,3 +465,93 @@ The Wallen comparison was not like for like (genus-level references against engi
 were misread), and Zhou's "Wilcoxon" was computed on GMPR-normalised counts, not CLR. The affected recorded lines are therefore not
 evidence about the engine's settings in either direction. The outcome in section 13 stands. Details:
 `validation/results/v0.1.0/ve7c/README.md`, correction note of 2026-11-30. The user approved this note on 2026-11-30.
+
+## 15. Parallel leave-one-out: mark V-E10c (dated 2026-12-14, before any code for it exists)
+
+### 15.1 What this changes
+
+This section **amends section 10.1**, which says that only the override check's simulated data sets run side by side and
+"Everything else stays serial". From now on leave-one-out refits may also run side by side, under the same `cores`
+argument and the same worker rule. It also **lifts the wait recorded in CLAUDE.md D71** ("parallel leave-one-out waits for
+V-E10b-6"). V-E10b-6 stays optional; it has not been run, and nothing here claims validation at real size.
+
+`cores` still defaults to 1. No existing mark, tolerance or recorded result changes.
+
+**Stages in scope (seven):** leave-one-out for Q3; Q4 in a snapshot design; longitudinal Q2; longitudinal Q4;
+Q6 diversity; Q6 features; Q6 composition.
+**Stays serial:** leave-one-out for snapshot Q2, Q5 and Q7, and everything else section 10.1 keeps serial.
+
+### 15.2 Rules for the code
+
+1. A task is one refit job for one left-out sample. Its result depends only on its inputs and its own fixed seed
+   (`seed_for(31)`, `seed_for(33)`, and the seeds inside the fit functions). A refit that draws random numbers without
+   setting a seed is a fault to fix before the mark is run.
+2. Packages that draw random numbers when they load are loaded before any seed is set.
+3. Results are joined in task order (lead order, then sample order), never in finishing order.
+4. A refit failure has the same outcome at every core count as at 1 core: recorded where it is recorded today, a stop
+   where it stops today.
+5. Errors caught inside a task are held and replayed in task order, so `provenance/errors.csv` is the same at every
+   core count.
+6. Each leave-one-out stage leaves the random stream as it found it.
+7. Each stage has its own label in `provenance/run_settings.yaml`, which records `cores_asked`, `workers_used` and the reason.
+8. A worker that dies stops the run with a message naming `cores`; no partial result is written.
+
+### 15.3 The mark
+
+Compared files and comparison as in V-E10b: every `.csv` under the output tree, same file set, md5 byte by byte.
+All arms use the same container image, `seqcompendium.simrep = 6` and `seqcompendium.chancerep = 3` (the test settings
+that shorten the simulations; they are not the defaults).
+
+**Memory.** Every arm runs in a container limited to `--memory=10g`, with at least 3 processors, and each bundle runs in
+its own R process. The worker rule (10.1) gives 2 workers only while the memory free under the limit is at least twice
+the single-process peak plus 1 GB. The measured 1-core peaks of `adjust_370` and `main_x4`, which give the only D06 and
+R02mm leads, are at most 2.4 GB (`main_x4` alone: 1.1 GB; `adjust_370`: 2.4 GB, in a process that had run other bundles
+first), so 5.8 GB free is enough for both. The `seqcompendium.ram_gb` test hook is not used. Where a stage
+reaches fewer than 2 workers on a bundle, that bundle gives it no coverage.
+
+**Bundles, fixed now.** All invented, made by `make_toy_bundle()`; the script that builds them is committed before the
+first run.
+
+| Bundle | Generator |
+|---|---|
+| `main`, `long_planted`, `long4tp`, `long_div`, `adjust`, `planted_da`, `spread` | that variant, seed 20261029 |
+| `adjust_370` (for ANCOM-BC2 leads) | variant `adjust`, seed 20261217, plus 370 features `extraF001`-`extraF370` with counts `rnbinom(mu = 2, size = 1)` after `set.seed(1)` |
+| `main_x4` (for longitudinal zero-inflated leads) | variant `main`, seed 20261217, samples and subjects copied 4 times (suffixes `_r2`-`_r4`), copied counts redrawn as `rpois(original count)` after `set.seed(2)` |
+| `planted_da_nodenom` (for the default method of layers without a denominator, D09) | variant `planted_da`, seed 20261029, with the denominator file and its manifest entry removed |
+
+`adjust_370` and `main_x4` were chosen because earlier 1-core runs gave them leads for the named methods. That selects
+for **coverage** (the refits actually run), not for passing: no parallel leave-one-out result existed when they were chosen.
+
+*Note, 2026-12-14:* `planted_da_nodenom` was added as a tenth bundle because none of the other nine uses a layer without a
+denominator, so none had a D09 lead. A 1-core run gave 2 D09 and 2 K01 leads. It was chosen for coverage in the same way.
+
+| Arm | What is compared | Pass |
+|---|---|---|
+| V-E10c-0 | cores = 1 after the change against cores = 1 of the step 1 merge commit, same container image | byte-identical |
+| V-E10c-1 | cores = 1, 2 and 4 | byte-identical |
+| V-E10c-2 | cores = 4, tasks handed out in a shuffled order (shuffle seed 20261214), against cores = 1 | byte-identical |
+| V-E10c-3 | cores = 4 run twice | byte-identical |
+| V-E10c-4 | unit tests: a slow first task still joins in order; a killed worker stops the run; a refit failure has the same outcome at 1 core and more (rule 4) | each case as written |
+
+**Coverage.** For each stage in scope, and for each fitting method below, at least one bundle must have leads refitted
+with 2 or more workers, in arms 1, 2 and 3. The shuffled arm counts only if at least 3 tasks were handed out to workers
+(the first task runs alone and is not counted). The result names the highest worker count actually reached; identity is
+not claimed above it.
+
+Fitting methods: Q3 PERMANOVA (B06) and mvabund (B14); snapshot Q4 D01, D09, D04, D06, D17, R02, K04, K01;
+longitudinal Q2 and Q6 diversity L01; longitudinal Q4 and Q6 features L02 and R02mm; Q6 composition B06s.
+
+A stage or method short of coverage is **"not shown"**, never passed by default. A stage that is not shown stays at one
+core. A method that is not shown is named as such wherever the mark is reported. A method that is not shown also stays at
+one core: snapshot Q4 leave-one-out runs serially for a comparison whose leads include such a method. A bundle may be
+added by a dated note before that bundle is run at more than 1 core.
+
+**If `par_map()` changes,** V-E10b-4 and V-E10b-5 are rerun, and at least one bundle must run the override check's two
+loops with 2 or more workers, identical to 1 core.
+
+**Fail.** One differing byte, or a gap or wrong order. Section 10.3 applies: the cause is found and fixed once, the other
+arms rerun, and the failed arm is confirmed on **fresh data: the same invented bundles with seed + 500000** (generator
+seed and the `set.seed` values above); the coverage rule applies again. A fail that stands means parallel leave-one-out
+is **not merged** and leave-one-out stays at 1 core. A mark is never loosened.
+
+**Reported, not pass/fail:** seconds per leave-one-out stage at 1, 2 and 4 cores. No speed-up is pre-registered.
