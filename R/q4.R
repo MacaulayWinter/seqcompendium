@@ -301,7 +301,7 @@ describe_lefse <- function(ud, feats) {
   data.frame(feature = r$features, lda_score = r$scores, note = "")
 }
 
-q4_abundance <- function(units, layers, choices, decisions = NULL, des = NULL, screen_drop = list()) {
+q4_abundance <- function(units, layers, choices, decisions = NULL, des = NULL, screen_drop = list(), considered = NULL) {
   res <- list(); chk <- list(); agr <- list(); desc <- list(); notes <- list(); stats_for_q7 <- list()
   for (i in seq_along(units)) {
     u <- units[[i]]; L <- layers[[u$layer]]
@@ -311,6 +311,11 @@ q4_abundance <- function(units, layers, choices, decisions = NULL, des = NULL, s
     if (!u$testable) { notes[[length(notes) + 1]] <- cbind(key, reason = u$reason); next }
     d <- if (is.null(decisions)) NULL else merge(key, decisions, by = names(key))
     final <- if (!is.null(d) && nrow(d)) d$final_id[1] else ch$final_id
+    if (is.na(final)) {
+      why <- considered$reason[considered$layer == u$layer & considered$id == ch$default_id]
+      notes[[length(notes) + 1]] <- cbind(key, reason = sprintf("the default method (%s) is not eligible for this layer%s", ch$default_id, if (length(why)) paste0(": ", why[1]) else ""))
+      next
+    }
     drop <- screen_drop[[screen_unit_key(u)]]; if (is.null(drop)) drop <- character(0)
     x <- q4_unit(u, L, final, des, drop)
     if (!is.null(x$skip)) { notes[[length(notes) + 1]] <- cbind(key, reason = x$skip); next }

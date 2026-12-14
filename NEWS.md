@@ -1,4 +1,4 @@
-# seqcompendium 0.0.0.9014
+# seqcompendium 0.0.0.9015
 
 Not a release: the engine is not validated and no version is tagged.
 
@@ -10,6 +10,20 @@ Not a release: the engine is not validated and no version is tagged.
 - Leave-one-out is not run on such rows (it is built for the mixed models only), where before it could refit the
   surviving model.
 - Not changed: how a fit that did not converge is treated.
+
+# seqcompendium 0.0.0.9014
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fixed: a one-sample group stopped the whole run
+
+- When a group in any predictor had fewer than 3 samples at a timepoint, every Q4 method became ineligible for that layer.
+  A comparison of another predictor was still testable, so the run stopped in the override check with
+  `non-character object(s)`, and Q4 would have stopped next.
+- The run now carries on. The override check is skipped for that layer, and each Q4 comparison that would have been tested
+  is listed as not testable with the reason (`smallest group is 1, below 3`). Q7 has nothing to rank from them.
+- Not changed: one small group still makes Q4 not testable for every predictor in that layer. That is the existing
+  eligibility rule.
 
 # seqcompendium 0.0.0.9013
 
@@ -36,7 +50,7 @@ Not a release: the engine is not validated and no version is tagged.
 
 # seqcompendium 0.0.0.9012
 
-Not a release: the engine is not validated and no version is tagged. (9014 belongs to the rung-2 pull request, which was merged after this one.)
+Not a release: the engine is not validated and no version is tagged. (The rung-2 pull request, merged later, is 9015.)
 
 ## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
 

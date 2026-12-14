@@ -211,6 +211,8 @@ run_override <- function(units, layers, choices, considered, des, bundle_dir, co
     u <- units[[i]]; L <- layers[[u$layer]]
     if (!u$testable || L$spec$unit != "count") next
     ch <- choices[choices$layer == u$layer & choices$question == "Q4", ]
+    # No eligible default (a one-sample group in any predictor does this to the whole layer): nothing to check. Q4 gives the reason.
+    if (is.na(ch$final_id)) next
     elig <- considered$id[considered$layer == u$layer & considered$eligible == "yes"]
     ids <- intersect(Q4_CANDIDATES, elig)
     x <- calibrate_unit(u, L, ids, i, cores)
