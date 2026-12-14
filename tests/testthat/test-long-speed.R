@@ -48,7 +48,8 @@ for (variant in c("long_planted", "long4tp")) {
 test_that("Q6 composition leave-one-out runs one PERMANOVA per left-out sample", {
   x <- long_input("long4tp"); r <- q6_composition(x$lus, x$layers); r$status <- "no_evidence"; r$status[1] <- "lead"
   real <- vegan::adonis2; n <- 0
-  testthat::local_mocked_bindings(adonis2 = function(...) { n <<- n + 1; real(...) }, .package = "vegan")
+  # The call is re-issued from the caller's frame: adonis2 looks up the left-hand side of its formula there.
+  testthat::local_mocked_bindings(adonis2 = function(...) { n <<- n + 1; cl <- match.call(); cl[[1]] <- as.name(".real"); eval(cl, list2env(list(.real = real), parent = parent.frame())) }, .package = "vegan")
   loo_q6_composition(r, x$lus, x$layers)
   lu <- x$lus[[1]]; times <- c(levels(lu$time)[1], sub(" vs .*$", "", r$change[1]))
   expect_equal(n, sum(lu$g == r$group[1] & lu$time %in% times))
