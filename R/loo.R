@@ -250,8 +250,7 @@ loo_q6_composition <- function(r, lus, layers) {
     x <- r[i, ]; lu <- find_lu(lus, x); if (is.null(lu)) next
     t <- sub(" vs .*$", "", x$change)
     rows <- do.call(rbind, lapply(lu$samples[lu$g == x$group & lu$time %in% c(levels(lu$time)[1], t)], function(s) {
-      q <- q6_composition(list(lu_minus(lu, s)), layers)
-      q <- if (is.null(q)) NULL else q[q$group == x$group & q$change == x$change, ]
+      q <- q6_composition(list(lu_minus(lu, s)), layers, only = list(group = x$group, change = x$change))
       data.frame(sample = s, effect = if (is.null(q) || !nrow(q)) NA else q$effect, p = if (is.null(q) || !nrow(q)) NA else q$p)
     }))
     r$loo_stable[i] <- loo_verdict(x$effect, x$p, worst[i], rows)
