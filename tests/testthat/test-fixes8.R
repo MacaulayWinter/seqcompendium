@@ -111,7 +111,8 @@ CATCHES <- list(
   "longitudinal.R long_change_rows"     = c(logged = 1, not = 0),
   "longitudinal.R change_agreement_alpha" = c(logged = 0, not = 1), # agreement only (GAMM)
   "loo.R loo_q2_snapshot"               = c(logged = 0, not = 1),   # leave-one-out: changes stability, not a status or a method
-  "loo.R loo_q4_snapshot"               = c(logged = 0, not = 2),
+  "loo.R loo_q4_refit"                  = c(logged = 0, not = 2),
+  "loo.R loo_run"                       = c(logged = 0, not = 2),   # step 2: a refit error is caught and re-raised in task order; a dead worker is reworded
   "loo.R loo_q7"                        = c(logged = 0, not = 1),
   "loo.R long_refit"                    = c(logged = 0, not = 1),
   "override.R calibrate_unit"           = c(logged = 2, not = 0),   # the fits, and the simulator fit (it decides whether a method can be switched)
