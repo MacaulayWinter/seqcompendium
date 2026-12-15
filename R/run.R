@@ -7,8 +7,8 @@
 #'   or be empty, unless `overwrite = TRUE`, which replaces only a folder this
 #'   engine wrote before.
 #' @param overwrite replace an earlier compendium in `out`.
-#' @param cores how many cores the override check's simulated data sets may use (default 1, one after another).
-#'   More cores change only the time, never a number: the engine sizes the workers from the memory a simulated data set needs and says what it chose in
+#' @param cores how many cores the override check's simulated data sets and the leave-one-out refits (Q3, Q4, longitudinal Q2, longitudinal Q4, Q6 diversity, features and composition) may use (default 1, one after another).
+#'   More cores change only the time, never a number: the engine sizes the workers from the memory a simulated data set or a refit needs and says what it chose in
 #'   `provenance/run_settings.yaml`. Forked workers need Linux or macOS (including Docker and WSL2).
 #' @param screen the prevalence screen (D70): `"default"` reports how the choice of samples changes the features tested, and in one narrow
 #'   case (most study samples are not in the comparison and the pooled prevalence differs by a factor of two or more) leaves features
@@ -163,13 +163,13 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   }
   # Leave-one-out on every lead (design section 6; D29a).
   if (long) {
-    q2$results <- timed("leave-one-out Q2", loo_long(q2$results, lus, lc$layers, des, q2$per_sample, "q2"))
-    q4$results <- timed("leave-one-out Q4", loo_long(q4$results, lus, lc$layers, des, q2$per_sample, "q4"))
+    q2$results <- timed("leave-one-out Q2", loo_long(q2$results, lus, lc$layers, des, q2$per_sample, "q2", cores))
+    q4$results <- timed("leave-one-out Q4", loo_long(q4$results, lus, lc$layers, des, q2$per_sample, "q4", cores))
   } else {
     q2$results <- timed("leave-one-out Q2", loo_q2_snapshot(q2$results, units, q2$per_sample, des))
-    q4$results <- timed("leave-one-out Q4 (one refit of the primary method per left-out sample)", loo_q4_snapshot(q4$results, units, lc$layers, des))
+    q4$results <- timed("leave-one-out Q4 (one refit of the primary method per left-out sample)", loo_q4_snapshot(q4$results, units, lc$layers, des, cores))
   }
-  q3$results <- timed("leave-one-out Q3 (distance and PERMANOVA per left-out sample)", loo_q3(q3$results, units, lc$layers, des))
+  q3$results <- timed("leave-one-out Q3 (distance and PERMANOVA per left-out sample)", loo_q3(q3$results, units, lc$layers, des, cores))
   q5$results <- timed("leave-one-out Q5", loo_q5(q5$results, units, lc$layers, des))
   q7$results <- timed("leave-one-out Q7", loo_q7(q7$results, units, lc$layers, des, q4, long))
   if (!is.null(q2$results)) write_csv(q2$results, file.path(qdir, "results.csv"))
@@ -187,9 +187,9 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
     a6f <- timed("Q6 agreement on feature changes", change_agreement_features(lus, lc$layers))
     if (!is.null(q6$alpha)) q6$alpha <- agreement_labels(q6$alpha, a6a, c("layer", "predictor", "group", "change", "block", "q_order"))
     if (!is.null(q6$features)) q6$features <- agreement_labels(q6$features, a6f, c("layer", "predictor", "group", "change", "block", "feature"))
-    q6$alpha <- timed("leave-one-out Q6 diversity", loo_long(q6$alpha, lus, lc$layers, des, q2$per_sample, "q6a"))
-    q6$features <- timed("leave-one-out Q6 features", loo_long(q6$features, lus, lc$layers, des, q2$per_sample, "q6f"))
-    q6$composition <- timed("leave-one-out Q6 composition", loo_q6_composition(q6$composition, lus, lc$layers))
+    q6$alpha <- timed("leave-one-out Q6 diversity", loo_long(q6$alpha, lus, lc$layers, des, q2$per_sample, "q6a", cores))
+    q6$features <- timed("leave-one-out Q6 features", loo_long(q6$features, lus, lc$layers, des, q2$per_sample, "q6f", cores))
+    q6$composition <- timed("leave-one-out Q6 composition", loo_q6_composition(q6$composition, lus, lc$layers, cores))
     w(q6$alpha, "03_results", "Q6_change", "alpha.csv"); w(q6$features, "03_results", "Q6_change", "features.csv")
     w(q6$composition, "03_results", "Q6_change", "composition.csv"); w(a6a, "04_agreement", "Q6_alpha.csv"); w(a6f, "04_agreement", "Q6_features.csv")
   }
@@ -216,7 +216,7 @@ write_provenance <- function(out, b, cores_asked = 1L, screen = "default") {
                                      bundle = b$manifest$produced_by$seed %||% "not stated by the bundle"), run_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
                    file.path(p, "engine.yaml"))
   # The one file allowed to differ between core counts (V-E10b): what was asked, what was used, and why.
-  yaml::write_yaml(list(cores_asked = cores_asked, screen = screen, workers_used = par_log_get(), note = "the override check's simulated data sets run side by side; the numbers do not depend on this"), file.path(p, "run_settings.yaml"))
+  yaml::write_yaml(list(cores_asked = cores_asked, screen = screen, workers_used = par_log_get(), note = "the override check's simulated data sets and the leave-one-out refits run side by side; the numbers do not depend on this"), file.path(p, "run_settings.yaml"))
   f <- file.path(b$path, b$inputs)
   writeLines(sprintf("%s  %s", vapply(f, function(x) digest::digest(file = x, algo = "sha256"), ""), b$inputs), file.path(p, "inputs.sha256"))
 }

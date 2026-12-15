@@ -15,8 +15,8 @@ engine wrote before.}
 
 \item{overwrite}{replace an earlier compendium in `out`.}
 
-\item{cores}{how many cores the override check's simulated data sets may use (default 1, one after another).
-More cores change only the time, never a number: the engine sizes the workers from the memory a simulated data set needs and says what it chose in
+\item{cores}{how many cores the override check's simulated data sets and the leave-one-out refits (Q3, Q4, longitudinal Q2, longitudinal Q4, Q6 diversity, features and composition) may use (default 1, one after another).
+More cores change only the time, never a number: the engine sizes the workers from the memory a simulated data set or a refit needs and says what it chose in
 `provenance/run_settings.yaml`. Forked workers need Linux or macOS (including Docker and WSL2).}
 
 \item{screen}{the prevalence screen (D70): `"default"` reports how the choice of samples changes the features tested, and in one narrow

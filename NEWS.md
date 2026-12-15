@@ -1,6 +1,20 @@
-# seqcompendium 0.0.0.9016
+# seqcompendium 0.0.0.9017
 
 Not a release: the engine is not validated and no version is tagged.
+
+## Changed: leave-one-out refits can run side by side (V-E10c, step 2 of the long-study speed-up)
+
+- With `cores` above 1, the leave-one-out refits of Q3, snapshot Q4, longitudinal Q2, longitudinal Q4 and Q6 diversity,
+  features and composition run in forked workers, one task per left-out sample. Snapshot Q2, Q5 and Q7 stay serial.
+  `cores = 1` (the default) runs them one after another as before.
+- Results are joined in task order, errors caught in a task are written to `provenance/errors.csv` in task order, a refit
+  that stops with an error stops the stage with the same error at any number of cores, and each stage leaves the random
+  stream as it found it. A worker that dies stops the run with a message naming `cores`.
+- `provenance/run_settings.yaml` lists each stage by its own label with `cores_asked`, `workers_used` and the reason.
+- A snapshot Q4 comparison whose leads include a method the V-E10c mark does not show (D04, D17) stays at one core.
+- Not yet validated: the byte-identity mark V-E10c (`validation/PREREGISTRATION.md` section 15) has not been run.
+
+# seqcompendium 0.0.0.9016
 
 ## Changed: long studies (speed, step 1)
 
