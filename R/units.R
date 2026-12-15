@@ -80,6 +80,14 @@ offset_of <- function(ud) if (is.null(ud$den)) ud$lib else ud$den
 # 2026-12-05 mutation sweep, where an infinite one reached the models and stopped the run).
 den_unusable <- function(den) anyNA(den) || any(!is.finite(den)) || any(den <= 0)
 
+# The reason a comparison is not analysed when a denominator it needs is unusable, naming the samples and what to do (W93).
+# It starts with LONG_DEN_REASON, the text the longitudinal path uses, so both say the same thing first.
+den_reason <- function(den, samples) {
+  bad <- samples[is.na(den) | !is.finite(den) | den <= 0]
+  sprintf("%s: %s. Correct the value in the denominators file (or remove the denominators from the manifest) and run again; this comparison is not analysed until then",
+          LONG_DEN_REASON, paste(bad, collapse = ", "))
+}
+
 # The composition distance (robust Aitchison) is defined by the log-ratios between features: with 2 features there is one
 # log-ratio, and the method's rank estimate fails on some data sets (about 4 in 10 of random ones). Below 3 features
 # with counts no distance is computed and the comparison says why.

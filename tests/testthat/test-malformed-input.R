@@ -38,7 +38,7 @@ for (value in c("Inf", "-5", "abc", "", "0")) local({
     b <- toy("main"); x0 <- read_all(b); u <- first_unit(x0)
     bad <- set_den(b, value, sample = u$level_samples[1]); x <- read_all(bad)
     r <- q4_unit(u, x$layers[[u$layer]], "D01", x$des)
-    expect_identical(r$skip, DEN_REASON)
+    expect_true(startsWith(r$skip, DEN_REASON)); expect_match(r$skip, u$level_samples[1], fixed = TRUE)
   })
 
   test_that(sprintf("denominator '%s': the chance simulation of a method that ignores denominators does not crash on it", value), {

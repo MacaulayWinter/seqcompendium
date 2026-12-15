@@ -159,8 +159,8 @@ FITS <- list(D01 = fit_deseq2, D09 = fit_linda, D04 = fit_aldex2, D06 = fit_anco
 
 q4_unit <- function(u, layer, default_id, des = NULL, drop = character(0)) {
   ud <- unit_data(u, layer, des)
-  if (default_id == "D01" && den_unusable(ud$den))
-    return(list(skip = LONG_DEN_REASON))
+  # Any method: the override step and the residual checks use the denominators too, so a comparison with an unusable one is skipped whole (W93).
+  if (den_unusable(ud$den)) return(list(skip = den_reason(ud$den, ud$samples)))
   feats <- setdiff(prevalent(ud$m, ud$g), drop)   # drop: features the prevalence screen left out (D70); empty unless its narrow default-apply fired
   if (length(feats) < 2) return(list(skip = "fewer than 2 features pass the prevalence rule (R-PREV)"))
   # A count model has no finite estimate for a feature with no counts in one
