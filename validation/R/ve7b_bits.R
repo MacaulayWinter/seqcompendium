@@ -95,10 +95,15 @@ ve7b_engine_failure <- function(id, ag, ds, df = NULL) {
 # before it is deleted, so a difference can be traced without a rerun.
 VE7B_KEEP <- c("04_agreement/Q4.csv", "04_agreement/Q4_describe_only.csv", "03_results/Q4_differential/results.csv",
                "00_input_check/bundle_check.csv", "report/compendium_report.md", "provenance/engine.yaml", "provenance/step_timings.tsv",
+               "provenance/run_settings.yaml",
                "02_method_choice/override.csv", "02_method_choice/simulation/calibration.csv")
 ve7b_keep_engine_files <- function(out, keep_dir) {
   unlink(keep_dir, recursive = TRUE); dir.create(keep_dir, recursive = TRUE)
   have <- VE7B_KEEP[file.exists(file.path(out, VE7B_KEEP))]
   file.copy(file.path(out, have), file.path(keep_dir, gsub("/", "__", have)))
+  # A checksum of every CSV the engine wrote, so two runs (say 1 and 4 cores) can be compared whole (V-E10b-6).
+  csv <- sort(list.files(out, pattern = "\\.csv$", recursive = TRUE), method = "radix")
+  utils::write.table(data.frame(file = csv, md5 = unname(tools::md5sum(file.path(out, csv)))),
+                     file.path(keep_dir, "all_csv_md5.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
   invisible(gsub("/", "__", have))
 }

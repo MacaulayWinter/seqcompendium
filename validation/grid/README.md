@@ -93,6 +93,9 @@ VAL=/path/to/work bash validation/grid/prepare_ve7b.sh
 VAL=/path/to/work sbatch --export=ALL --array=1-2 validation/grid/slurm_ve7b_example.sbatch
 ```
 
+More cores (V-E10b-6 only): set `VE7B_CORES=4`, ask for `--cpus-per-task=4 --mem=64G`, and use a separate `VE7B_OUT`.
+Each result folder holds `all_csv_md5.tsv`; runs at 1 and 4 cores must give the same file.
+
 Without SLURM: `VAL=/path/to/work bash validation/grid/run_ve7b.sh 1` and `... run_ve7b.sh 2`.
 Results land in `$VAL/results_ve7b/` (or `$VAL/$VE7B_OUT/` when `VE7B_OUT` is set): `ve7b_<data set>.csv` per task, then
 `ve7b_nearing.csv` and `ve7b_marks.csv` once both are done. Bring back that folder.

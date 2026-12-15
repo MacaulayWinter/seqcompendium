@@ -5,6 +5,7 @@
 #   VAL=<work folder> bash validation/grid/run_ve7b.sh <1|2>
 # Results go to $VAL/results_ve7b, or to $VAL/$VE7B_OUT when VE7B_OUT is set, so a
 # rerun (for example with a fixed engine, D55) never overwrites an earlier run's files.
+# VE7B_CORES (default 1) is the number of cores the engine may use; ask the scheduler for as many.
 set -euo pipefail
 source validation/grid/need_conda.sh   # stops here, with a message, if conda is not on PATH
 : "${VAL:?set VAL}"; ENV_DIR="${SEQCOMP_ENV:-$VAL/env}"
