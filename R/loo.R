@@ -58,13 +58,16 @@ loo_run <- function(tasks, fn, cores = 1L, label = "leave-one-out", serial = rep
     c(v, list(notes = .errors$held))
   }
   settle <- function(r) { errors_replay(r$notes); if (!is.null(r$error)) stop(r$error) }
+  # The stage's log entry (par_log_add, R/parallel.R) also says how many tasks there were and how many went to workers.
+  say_tasks <- function(handed) { e <- .par_log[[label]]; if (!is.null(e)) { e$reason <- sprintf("%s; %d tasks, %d handed to workers", e$reason, n, handed); assign(label, e, envir = .par_log) } }
   if (cores == 1L) {
-    par_log_add(label, 1L, 1L, "you asked for 1; using 1 (as asked)")
+    par_log_add(label, 1L, 1L, "you asked for 1; using 1 (as asked)"); say_tasks(0L)
     return(lapply(tasks, function(t) { r <- one(t); settle(r); r$value }))
   }
   res <- vector("list", n); p <- which(!serial)
   if (length(p)) res[p] <- tryCatch(par_map(tasks[p], one, cores, label),
     seqcompendium_stop = function(e) stop_engine(sub("simulated data sets", "leave-one-out refits", conditionMessage(e), fixed = TRUE)))
+  if (length(p)) say_tasks(if (.par_log[[label]]$workers_used > 1L) length(p) - 1L else 0L)   # the first task runs alone in this process
   for (k in which(serial)) res[k] <- list(one(tasks[[k]]))
   lapply(res, function(r) { settle(r); r$value })
 }

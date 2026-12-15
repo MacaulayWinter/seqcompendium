@@ -62,6 +62,7 @@ test_that("rule 7: each stage records its own label, workers used and the reason
   s <- par_log_get(); expect_equal(names(s), c("leave-one-out A", "leave-one-out B"))
   expect_equal(s[["leave-one-out A"]]$workers_used, 2); expect_equal(s[["leave-one-out B"]]$workers_used, 1)
   expect_match(s[["leave-one-out B"]]$reason, "as asked")
+  expect_match(s[["leave-one-out A"]]$reason, "6 tasks, 5 handed to workers"); expect_match(s[["leave-one-out B"]]$reason, "6 tasks, 0 handed to workers")
 })
 
 test_that("a method that is not shown stays in this process; the other tasks go to workers", {
