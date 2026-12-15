@@ -35,9 +35,11 @@ for (d in if (is.null(only)) names(SETS) else only) {
   filt <- Sys.getenv("VE7B_FILTER", "analysed")
   m <- ve7b_write_bundle(sdir, d, s, b, filt)
   cat(d, ": ", ncol(m), " samples, ", nrow(m), " features after the filter; engine starting ", format(Sys.time()), "\n", sep = "")
+  # Optional: VE7B_CORES=4 lets the override check use more cores (V-E10b-6); only the time may change. Default 1.
+  cores <- as.integer(Sys.getenv("VE7B_CORES", "1"))
   o <- file.path(w, "out"); t0 <- proc.time()[["elapsed"]]
   # On an error the call stack is printed, so the log names the failing step.
-  err <- tryCatch(withCallingHandlers({ suppressMessages(suppressWarnings(run_compendium(b, o))); NA_character_ },
+  err <- tryCatch(withCallingHandlers({ suppressMessages(suppressWarnings(run_compendium(b, o, cores = cores))); NA_character_ },
                                       error = function(e) { cat("engine error:", conditionMessage(e), "\ncall stack:\n"); print(utils::head(rev(sys.calls()), 25)) }),
                   error = function(e) conditionMessage(e))
   secs <- proc.time()[["elapsed"]] - t0
