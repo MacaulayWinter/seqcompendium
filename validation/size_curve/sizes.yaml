@@ -1,0 +1,25 @@
+# Sizes for the invented size-curve runs (job 6). No data: each entry says how big a bundle to invent from the
+# engine's small toy bundle. One entry = one array task, in this order.
+#   variant           toy variant the bundle grows from: main = longitudinal (12 subjects x 2 timepoints, denominator),
+#                     adjust = one timepoint, 2 predictors (group and diet), each sample its own subject
+#   samples           study samples wanted; the nearest whole number of copies of the toy's study samples is made
+#   features          features wanted (the toy has 30; the rest are invented noise features with no effect)
+#   seed              makes the bundle; never reused between entries
+#   compare_one_core  yes = also run at 1 core and compare every CSV byte for byte (only where cores > 1 is asked)
+# Limits asked for: longitudinal up to 500 samples and 1,000 features; snapshot up to 2,000 samples.
+long_s_30:    {variant: main,   samples: 48,   features: 30,   seed: 61001, compare_one_core: "yes"}
+long_s_100:   {variant: main,   samples: 48,   features: 100,  seed: 61002, compare_one_core: "yes"}
+long_m_100:   {variant: main,   samples: 120,  features: 100,  seed: 61003, compare_one_core: "yes"}
+long_m_300:   {variant: main,   samples: 120,  features: 300,  seed: 61004, compare_one_core: "no"}
+long_l_300:   {variant: main,   samples: 240,  features: 300,  seed: 61005, compare_one_core: "no"}
+long_l_1000:  {variant: main,   samples: 240,  features: 1000, seed: 61006, compare_one_core: "no"}
+long_xl_300:  {variant: main,   samples: 500,  features: 300,  seed: 61007, compare_one_core: "no"}
+long_xl_1000: {variant: main,   samples: 500,  features: 1000, seed: 61008, compare_one_core: "no"}
+snap_s_100:   {variant: adjust, samples: 100,  features: 100,  seed: 62001, compare_one_core: "yes"}
+snap_m_300:   {variant: adjust, samples: 300,  features: 300,  seed: 62002, compare_one_core: "yes"}
+snap_l_300:   {variant: adjust, samples: 600,  features: 300,  seed: 62003, compare_one_core: "no"}
+snap_l_1000:  {variant: adjust, samples: 600,  features: 1000, seed: 62004, compare_one_core: "no"}
+snap_xl_300:  {variant: adjust, samples: 1000, features: 300,  seed: 62005, compare_one_core: "no"}
+snap_xl_1000: {variant: adjust, samples: 1000, features: 1000, seed: 62006, compare_one_core: "no"}
+snap_xxl_300: {variant: adjust, samples: 2000, features: 300,  seed: 62007, compare_one_core: "no"}
+snap_xxl_1000: {variant: adjust, samples: 2000, features: 1000, seed: 62008, compare_one_core: "no"}
