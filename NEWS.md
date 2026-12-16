@@ -11,6 +11,22 @@ Not a release: the engine is not validated and no version is tagged.
   surviving model.
 - Not changed: how a fit that did not converge is treated.
 
+# seqcompendium 0.0.0.9018
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fixed: a blank or unusable denominator no longer crashes or silently switches a comparison (W93)
+
+- A snapshot comparison whose denominator (the first column named in the manifest) is blank, zero, negative, not a number or
+  not finite for any sample in the comparison is skipped whole in Q4, whichever method would have run it, with the existing
+  reason now naming the samples and what to do. Before, a comparison the override step had switched to LinDA crashed the run
+  (older versions) or ran on library size without saying why (main).
+- The override step checks the whole comparison (reference and other group) before simulating: it is "not run" with the same
+  reason, not "switched", and the caveat and report sentence say it was not checked and not analysed.
+- mvabund is not run for such a comparison. If it would have been the Q3 primary, Q3 is "not testable" with the reason; PERMANOVA
+  stays where it is the primary. Q7 gives the same reason for the layers that have a set column.
+- Comparisons with usable denominators are unchanged.
+
 # seqcompendium 0.0.0.9017
 
 Not a release: the engine is not validated and no version is tagged.
