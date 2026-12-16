@@ -153,6 +153,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   q7 <- timed("Q7 sets", q7_sets(q4$for_q7, lc$layers, if (long || is.null(scr)) list() else scr$drop))
   # Q7 ranks by Q4's results, so a comparison Q4 could not test for its denominators says the same at each timepoint (E5).
   if (long) q7$skipped <- bind_rows(list(q7$skipped, long_den_q7(units, q4$no_denominator)))
+  else q7$skipped <- bind_rows(list(q7$skipped, snapshot_den_q7(q4$skipped, lc$layers)))
   if (!is.null(q7$results)) q7$results <- agreement_labels(q7$results, q7$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "set_column", "feature"))
   # The simulation's minimum detectable effect onto each Q4 result (D29c).
   if (!is.null(q4$results) && !is.null(ov$decisions)) {

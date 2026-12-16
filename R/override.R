@@ -40,6 +40,8 @@ NOT_SIMULATED <- "the data set could not be simulated: "
 # Calibration of every candidate on one comparison.
 calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
   ud <- unit_data(u, layer)
+  # The whole comparison first, reference and other group alike: Q4 will not run it, so nothing is simulated or switched (W93).
+  if (den_unusable(ud$den)) return(list(skipped = paste("not run:", den_reason(ud$den, ud$samples)), n_ref = length(u$ref_samples), den_bad = TRUE))
   ref <- round(ud$m[u$ref_samples, , drop = FALSE])
   if (nrow(ref) < rule("R-MINSIM"))
     return(list(skipped = sprintf("not run: reference group n = %d, fewer than %d (rule R-MINSIM)", nrow(ref), rule("R-MINSIM")), n_ref = nrow(ref)))
@@ -220,7 +222,8 @@ run_override <- function(units, layers, choices, considered, des, bundle_dir, co
     if (!is.null(x$skipped)) {
       dec[[i]] <- cbind(key, default_id = ch$final_id, final_id = ch$final_id, decision = x$skipped, n_reference = x$n_ref,
                         default_fdr = NA, limit = rule("R-CAL") * rule("R-FDR"), datasets = 0,
-                        caveat = sprintf("the default could not be checked on simulated data from your controls (%s); it was kept on the strength of published benchmarks only", sub("^not run: ", "", x$skipped)),
+                        caveat = if (isTRUE(x$den_bad)) sprintf("not checked on simulated data and not analysed in Q4 (%s)", sub("^not run: ", "", x$skipped))
+                                 else sprintf("the default could not be checked on simulated data from your controls (%s); it was kept on the strength of published benchmarks only", sub("^not run: ", "", x$skipped)),
                         mde_log2 = NA_real_, mde_note = sprintf("not available: no simulation (%s)", sub("^not run: ", "", x$skipped)),
                         successful_fits = NA_character_, default_ok_fits = NA_integer_, fits_needed = NA_integer_)
       next

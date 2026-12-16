@@ -81,7 +81,9 @@ q3_composition <- function(units, layers, des = NULL) {
     bd <- vegan::betadisper(d, g)
     set.seed(seed_for(32)); bp <- vegan::permutest(bd, permutations = rule("R-PERM"))$tab[1, "Pr(>F)"]
     n <- table(g); unbalanced <- max(n) / min(n) > rule("R-UNBAL"); spread <- bp < rule("R-DIAGP")
-    mv <- tryCatch({
+    # mvabund takes the denominators as its offset: with an unusable one it is not run (W93); PERMANOVA does not use them.
+    bad_den <- den_unusable(ud$den)
+    mv <- if (bad_den) c(stat = NA_real_, p = NA_real_) else tryCatch({
       set.seed(seed_for(33))
       Y <- mvabund::mvabund(round(m)); dat2 <- dat; dat2$Y <- Y; off <- log(offset_of(ud))
       fit <- mvabund::manyglm(fml("Y"), data = dat2, family = "negative.binomial", offset = off)
@@ -92,6 +94,7 @@ q3_composition <- function(units, layers, des = NULL) {
     # betadisper has no p-value when every distance is zero: spread is then not
     # shown to differ, so PERMANOVA stays the primary.
     primary_mv <- isTRUE(spread && unbalanced)
+    if (primary_mv && bad_den) { notes[[i]] <- cbind(key, reason = paste0("Q3 is not testable: location and spread cannot be separated here, which needs mvabund, and mvabund needs the denominators. ", den_reason(ud$den, ud$samples))); next }
     res[[i]] <- cbind(key, permanova_r2 = pm$R2[1], permanova_F = pm$F[1], permanova_p = pm[["Pr(>F)"]][1],
                       betadisper_p = bp, group_sizes = paste(sprintf("%s=%d", names(n), as.vector(n)), collapse = "; "),
                       unbalanced = unbalanced, spread_differs = spread,
@@ -108,7 +111,7 @@ q3_composition <- function(units, layers, des = NULL) {
     set.seed(seed_for(36)); an <- vegan::anosim(d, g, permutations = rule("R-PERM"))
     sp <- summary(vegan::simper(m, g, permutations = 0))[[1]]
     agr[[i]] <- rbind(cbind(key, method_id = "B01", role = "agreement", stat = bc$R2[1], p = bc[["Pr(>F)"]][1], note = "Bray-Curtis on rarefied counts"),
-                      cbind(key, method_id = "B14", role = if (primary_mv) "primary" else "agreement", stat = mv[["stat"]], p = mv[["p"]], note = "mvabund LR test"),
+                      cbind(key, method_id = "B14", role = if (primary_mv) "primary" else "agreement", stat = mv[["stat"]], p = mv[["p"]], note = if (bad_den) paste("mvabund not run:", LONG_DEN_REASON) else "mvabund LR test"),
                       cbind(key, method_id = "B06", role = if (primary_mv) "agreement" else "primary", stat = pm$R2[1], p = pm[["Pr(>F)"]][1], note = "PERMANOVA, robust Aitchison"),
                       cbind(key, method_id = "B09", role = "describe_only", stat = an$statistic, p = an$signif, note = "ANOSIM R; sensitive to spread"),
                       cbind(key, method_id = "B17", role = "describe_only", stat = NA, p = NA,
@@ -179,6 +182,14 @@ q5_presence <- function(units, layers, des = NULL) {
 # Q7: which feature sets shift together? Pre-ranked fgsea over each `set`
 # column, ranked by Q4's signed z-scores; camera on CLR values agrees.
 run_fgsea <- function(sets, stat) suppressWarnings(fgsea::fgsea(pathways = sets, stats = stat, minSize = 2, maxSize = 1000, eps = 0, nproc = 1))
+
+# Q7 ranks by Q4's results. A snapshot comparison Q4 skipped for an unusable denominator says so here too, in the layers that have a set column (W93).
+snapshot_den_q7 <- function(q4_skipped, layers) {
+  if (is.null(q4_skipped) || !nrow(q4_skipped)) return(NULL)
+  k <- startsWith(q4_skipped$reason, LONG_DEN_REASON) & vapply(q4_skipped$layer, function(l) any(unlist(layers[[l]]$spec$feature_columns) == "set"), TRUE)
+  if (!any(k)) return(NULL)
+  r <- q4_skipped[k, , drop = FALSE]; r$reason <- paste("Q7 ranks by the Q4 results, which could not be run:", r$reason); r
+}
 
 q7_sets <- function(for_q7, layers, screen_drop = list()) {
   res <- list(); agr <- list(); notes <- list()

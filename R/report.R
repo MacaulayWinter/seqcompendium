@@ -270,7 +270,9 @@ override_sentence <- function(d) {
   short <- !is.null(d$default_ok_fits) && !is.na(d$default_ok_fits) && d$default_ok_fits < d$fits_needed
   few <- if (short) sprintf("the default could not be calibrated (only %d of %d fits succeeded; at least %d needed, rule R-CALMIN)", d$default_ok_fits, d$datasets, d$fits_needed) else ""
   # A simulator that failed is named as the reason; the control group was large enough.
-  if (d$datasets == 0 && isTRUE(grepl("could not be fitted|could be simulated", d$decision)))
+  if (isTRUE(grepl(LONG_DEN_REASON, d$decision, fixed = TRUE)))
+    sprintf("%s: not checked on simulated data and not analysed in Q4, because %s.", where, sub("^not run: ", "", d$decision))
+  else if (d$datasets == 0 && isTRUE(grepl("could not be fitted|could be simulated", d$decision)))
     sprintf("%s: the default method could not be checked on simulated data from your controls (%s). The default was kept on the strength of published benchmarks only.", where, sub("^not run: ", "", d$decision))
   else if (d$datasets == 0) sprintf("%s: the default method could not be checked on simulated data from your controls, because the control group has n = %d (fewer than %d). The default was kept on the strength of published benchmarks only.", where, d$n_reference, rule("R-MINSIM"))
   else if (d$decision == "kept") sprintf("%s: on %d simulated data sets made from your %d control samples, this method's false discovery rate was %.2f (limit %.2f), so the default was kept.", where, d$datasets, d$n_reference, d$default_fdr, d$limit)
