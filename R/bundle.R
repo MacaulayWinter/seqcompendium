@@ -116,5 +116,48 @@ check_layers <- function(layers, md, study = md$sample) {
       }
     }
   }
+  # Checks that need the whole layer: memory for the largest sample (a stop) and a denominator far from its read total (a warning).
+  if (!length(stops)) for (nm in names(layers)) {
+    L <- layers[[nm]]; if (!identical(L$spec$unit, "count") || !nrow(L$data)) next
+    tot <- tapply(L$data$value, L$data$sample, sum)
+    mem <- memory_check(nm, tot[names(tot) %in% study])
+    if (!is.null(mem$stop)) stops <- c(stops, mem$stop)
+    if (!is.null(mem$note)) notes[[length(notes) + 1]] <- mem$note
+    dn <- denominator_check(nm, L, tot)
+    if (!is.null(dn)) notes[[length(notes) + 1]] <- dn
+  }
   list(layers = layers, stops = stops, notes = if (length(notes)) do.call(rbind, notes) else NULL)
+}
+
+# Memory the Q2 diversity estimates need for a sample with this total count, in GB (measured 2026-12-17: 0.18 GB at 1e7,
+# 0.86 at 1e8, 2.4 at 3e8, 7.6 at 1e9; the rule's two numbers fit that curve with a little to spare).
+q2_memory_gb <- function(total) rule("R-Q2MEMBASE") + rule("R-Q2MEMPER1E9") * total / 1e9
+
+# Stops before any analysis when the largest study sample would need more memory than is available; warns and carries on
+# when the available memory cannot be read.
+memory_check <- function(nm, tot) {
+  if (!length(tot) || !any(is.finite(tot))) return(list())
+  big <- names(tot)[which.max(tot)]; need <- q2_memory_gb(max(tot, na.rm = TRUE))
+  have <- available_ram_gb()
+  plain <- function(v) format(v, big.mark = ",", scientific = FALSE, trim = TRUE)
+  if (!is.finite(have)) return(list(note = data.frame(check = sprintf("layer %s memory", nm), status = "warning",
+    message = sprintf("Available memory could not be read, so it was not checked: sample %s (total count %s) needs about %.1f GB for the diversity estimates. The run continues.", big, plain(max(tot)), need))))
+  if (need > have) return(list(stop = sprintf("Layer `%s`: sample %s has a total count of %s, and the diversity estimates for it need about %.1f GB of memory; only %.1f GB is available. Use a machine with more memory, or check the values in that sample.",
+                                              nm, big, plain(max(tot)), need, have)))
+  list()
+}
+
+# A warning when a sample's denominator, relative to its own read total, is more than R-DENRATIO times above or below the
+# typical ratio in the layer. The denominator is an offset in Q4, Q6 (features) and Q7, so one extreme value can
+# change those results or make their residual checks fail.
+denominator_check <- function(nm, L, tot) {
+  if (is.null(L$denominators)) return(NULL)
+  col <- names(L$spec$denominators$columns)[1]
+  den <- suppressWarnings(as.numeric(L$denominators[[col]][match(names(tot), L$denominators$sample)]))
+  ok <- is.finite(den) & den > 0 & tot > 0; if (sum(ok) < 3) return(NULL)
+  ratio <- den[ok] / tot[ok]; rel <- ratio / stats::median(ratio); far <- names(tot)[ok][rel > rule("R-DENRATIO") | rel < 1 / rule("R-DENRATIO")]
+  if (!length(far)) return(NULL)
+  data.frame(check = sprintf("layer %s denominator", nm), status = "warning",
+    message = sprintf("%d sample(s) have a denominator (%s) more than %g times above or below the typical denominator-to-read-total ratio of layer `%s`: %s. The cause may be one extreme denominator (for example a typing error). Comparisons that use the denominator as an offset (Q4, Q6 features, Q7) can change a lot or fail their residual checks because of it; check those values. Nothing was changed.",
+                      length(far), col, rule("R-DENRATIO"), nm, paste(utils::head(far, 5), collapse = ", ")))
 }

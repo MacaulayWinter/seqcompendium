@@ -1,12 +1,23 @@
-# seqcompendium 0.0.0.9019
+# seqcompendium 0.0.0.9020
 
 Not a release: the engine is not validated and no version is tagged.
+
+## Added (user decisions of 2026-12-17)
+
+- The run stops before any analysis when the largest study sample's total count would need more memory for the Q2
+  diversity estimates than is available. The message gives the sample, its total, the memory needed and the memory
+  available. If the available memory cannot be read, there is a warning and the run continues. Rules R-Q2MEMBASE and
+  R-Q2MEMPER1E9 (from the measured curve: 0.86 GB at 1e8, 2.4 at 3e8, 7.6 at 1e9).
+- A warning (not a refusal) when a sample's denominator, divided by its read total, is more than 100 times above or below
+  the layer's median of that ratio (rule R-DENRATIO). It says the cause may be one extreme denominator. Found by a scan
+  of one sample's denominator from 1e3 to 1e15 on toy bundles: Q4's residual checks fail from about 1000 times the real
+  value, and from 1e8 leads are lost and refits fail.
 
 ## Fixed: four crashes on malformed input (found by a sweep of invented toy bundles)
 
 - A layer whose data file has no rows, or in which no study sample has any counts, stops the run with that reason.
 - A sample with a total count above 1,000,000,000 stops the run and is named. New rule R-MAXTOTAL (rules version
-  2026-12-17.1): the diversity estimates need memory in proportion to a sample's total (about 8 GB at that size), so
+  2026-12-17.2): the diversity estimates need memory in proportion to a sample's total (about 8 GB at that size), so
   larger totals ran out of memory.
 - A predictor with no value in any sample: the run finishes and nothing is tested for it (before: an R error).
 - A table with one feature: the run finishes; the plug-in diversity agreement comparison is left out, and the Q2 results

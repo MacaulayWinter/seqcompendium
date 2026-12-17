@@ -3,7 +3,7 @@
 # approved on 2026-10-29. Changing one is a new engine version, logged in
 # CLAUDE.md. These rules decide whether a METHOD suits the data; they never
 # decide what a metadata column is (that comes only from the column guide).
-rules_version: "2026-12-17.1"
+rules_version: "2026-12-17.2"
 rules:
   R-PREV:   {value: 0.10, reason: "Feature kept for per-feature tests if present in at least this share of samples in at least one group", source: "rule of thumb, unverified"}
   R-MINGRP: {value: 3,    reason: "Smallest group size for any test; below it, description and effect sizes only", source: "rule of thumb, unverified"}
@@ -44,3 +44,7 @@ rules:
   R-CALMIN: {value: 90,   reason: "Fewest successful fits, of the R-SIMREP simulated data sets, for a method's false discovery rate to count as calibrated; with fewer it is not calibrated", source: "none: a chosen number (user decision 2026-11-29)"}
   # Added after the malformed-input sweep of 2026-12-16 (invented toy bundles).
   R-MAXTOTAL: {value: 1000000000, reason: "Largest total count of one sample. Larger totals stop the run: iNEXT::estimateD peak memory grows with the total (about 8 GB at 1e9, out of memory at 1e12), and vegan::rrarefy, used by the Q2 agreement set, fails silently above 2147483647", source: "engine measurement 2026-12-17 (memory); the rrarefy limit is R's largest integer"}
+  # Decided by the user on 2026-12-17 (the limit is fixed in v1 and cannot be overridden).
+  R-Q2MEMBASE: {value: 0.2, reason: "Memory in GB the Q2 diversity estimates need besides the part that grows with a sample's total count; the run stops before analysis when the largest study sample needs more than is available", source: "engine measurement 2026-12-17 (0.18 GB at 1e7)"}
+  R-Q2MEMPER1E9: {value: 7.6, reason: "GB of memory the Q2 diversity estimates (iNEXT estimateD) need per 1e9 of one sample's total count; measured 0.86 GB at 1e8, 2.4 at 3e8, 7.6 at 1e9", source: "engine measurement 2026-12-17"}
+  R-DENRATIO: {value: 100, reason: "A sample is warned about when its denominator divided by its read total is more than this many times above or below the median of that ratio in the layer. The scan on toy bundles (denominators about 600 to 2100) showed Q4's residual checks failing from about 1000 times the real value, so 100 warns well before that", source: "rule of thumb, unverified; chosen from the toy scan of 2026-12-17"}
