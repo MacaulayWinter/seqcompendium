@@ -1,3 +1,15 @@
+# seqcompendium 0.0.0.9019
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fixed: four crashes on malformed input (found by a sweep of invented toy bundles)
+
+- A layer whose data file has no rows, or in which every sample totals 0, stops the run with that reason.
+- A sample with a total count above 1e9 stops the run and is named. New limit: the diversity estimates need memory in
+  proportion to a sample's total (about 8 GB at 1e9), so larger totals ran out of memory.
+- A predictor with no value in any sample: the run finishes and nothing is tested for it (before: an R error).
+- A table with one feature: the run finishes; the plug-in diversity agreement comparison is left out (before: an R error).
+
 # seqcompendium 0.0.0.9018
 
 Not a release: the engine is not validated and no version is tagged.

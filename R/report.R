@@ -48,8 +48,9 @@ write_report <- function(out, ctx) {
       md_table(ctx$choices, c("layer", "question", "default_id", "default_method", "rests_on", "default_eligible")), "")
 
   add("## 6. Q1. What is there?", "", "Description only, no test. Prevalence and median per feature, group, timepoint and block: `03_results/Q1_describe/results.csv`. The ten most prevalent features overall:", "")
-  q1 <- ctx$q1; top <- stats::aggregate(prevalence ~ layer + feature, q1, mean); top <- top[order(-top$prevalence, top$feature), ]
-  add(md_table(top, max_rows = 10), "")
+  q1 <- ctx$q1
+  if (nrow(q1)) { top <- stats::aggregate(prevalence ~ layer + feature, q1, mean); top <- top[order(-top$prevalence, top$feature), ]; add(md_table(top, max_rows = 10), "")
+  } else add("Nothing to describe by group: no sample has a value for any predictor.", "")
 
   five <- function(asked, why, checks, limits, agree) add(
     sprintf("**What was asked.** %s", asked), "", sprintf("**Why this method.** %s", why), "", sprintf("**What the checks showed.** %s", checks), "",

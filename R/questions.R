@@ -233,6 +233,7 @@ q2_agreement <- function(units, layers, des = NULL) {
     if (!u$testable || layers[[u$layer]]$spec$unit != "count") next
     key <- unit_key(u); ud <- unit_data(u, layers[[u$layer]], des); m <- round(ud$m); g <- ud$g; a <- g == levels(g)[1]
     m <- m[rowSums(m) > 0, , drop = FALSE]; g <- g[rownames(ud$m) %in% rownames(m)]; a <- g == levels(g)[1]
+    if (ncol(m) < 2L) next   # one feature: every sample has the same diversity, so there is nothing to compare
     set.seed(seed_for(21)); rr <- vegan::rrarefy(m, min(rowSums(m)))
     h <- cbind(`0` = rowSums(rr > 0), `1` = exp(vegan::diversity(rr, "shannon")), `2` = vegan::diversity(rr, "invsimpson"))
     for (qq in 0:2) {
