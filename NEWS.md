@@ -1,3 +1,16 @@
+# seqcompendium 0.0.0.9019
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fix (rung 2 of the longitudinal fallback, approved 2026-12-04)
+
+- When a feature drops to rung 2 because one of its two zero-inflated mixed models is refused, neither model's
+  estimates are used: both the Q4 rows and the Q6 feature-change rows come from the rung 2 permutation tests. Before,
+  the surviving model's estimate was shown, labelled as rung 1, beside a caveat that said rung 2.
+- Leave-one-out is not run on such rows (it is built for the mixed models only), where before it could refit the
+  surviving model.
+- Not changed: how a fit that did not converge is treated.
+
 # seqcompendium 0.0.0.9018
 
 Not a release: the engine is not validated and no version is tagged.
@@ -80,7 +93,7 @@ Not a release: the engine is not validated and no version is tagged.
 
 # seqcompendium 0.0.0.9012
 
-Not a release: the engine is not validated and no version is tagged. (9011 belongs to the rung-2 pull request.)
+Not a release: the engine is not validated and no version is tagged. (The rung-2 pull request, merged later, is 9019.)
 
 ## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
 
