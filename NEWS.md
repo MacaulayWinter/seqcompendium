@@ -93,7 +93,7 @@ Not a release: the engine is not validated and no version is tagged.
 
 # seqcompendium 0.0.0.9012
 
-Not a release: the engine is not validated and no version is tagged. (The rung-2 pull request, merged later, is 9017.)
+Not a release: the engine is not validated and no version is tagged. (The rung-2 pull request, merged later, is 9019.)
 
 ## Fixes (crashes found by the 2026-12-05 mutation sweep of invented bundles, engine 7e5dab7; no design decision changed)
 
