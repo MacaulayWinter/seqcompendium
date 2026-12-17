@@ -155,6 +155,7 @@ write_report <- function(out, ctx) {
   }
   dec <- res$override$decisions
   sim_sentence <- if (is.null(dec)) "" else paste(vapply(seq_len(nrow(dec)), function(i) override_sentence(dec[i, ]), ""), collapse = " ")
+  if (!is.null(dec) && nrow(dec)) sim_sentence <- paste0(sim_sentence, " **Provisional:** ", SIM_PROVISIONAL)   # remove with SIM_PROVISIONAL (override.R)
   # LinDA ran again without its lowest-depth samples (D67): said here and in every affected row's caveat.
   linda_sentence <- local({
     a4 <- res$q4$agreement
@@ -273,7 +274,7 @@ override_sentence <- function(d) {
   # A simulator that failed is named as the reason; the control group was large enough.
   if (isTRUE(grepl(LONG_DEN_REASON, d$decision, fixed = TRUE)))
     sprintf("%s: not checked on simulated data and not analysed in Q4, because %s.", where, sub("^not run: ", "", d$decision))
-  else if (d$datasets == 0 && isTRUE(grepl("could not be fitted|could be simulated", d$decision)))
+  else if (d$datasets == 0 && isTRUE(grepl("could not be fitted|could be simulated|present in half of the reference samples", d$decision)))
     sprintf("%s: the default method could not be checked on simulated data from your controls (%s). The default was kept on the strength of published benchmarks only.", where, sub("^not run: ", "", d$decision))
   else if (d$datasets == 0) sprintf("%s: the default method could not be checked on simulated data from your controls, because the control group has n = %d (fewer than %d). The default was kept on the strength of published benchmarks only.", where, d$n_reference, rule("R-MINSIM"))
   else if (d$decision == "kept") sprintf("%s: on %d simulated data sets made from your %d control samples, this method's false discovery rate was %.2f (limit %.2f), so the default was kept.", where, d$datasets, d$n_reference, d$default_fdr, d$limit)

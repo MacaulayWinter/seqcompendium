@@ -13,6 +13,15 @@ Not a release: the engine is not validated and no version is tagged.
   of one sample's denominator from 1e3 to 1e15 on toy bundles: Q4's residual checks fail from about 1000 times the real
   value, and from 1e8 leads are lost and refits fail.
 
+## Fixed: a sparse reference group no longer stops the run (D60)
+
+- When fewer features are present in half of the reference samples than the override check needs to plant (10% of the
+  features), that comparison reports "not run: fewer than N features present in half of the reference samples" and the run
+  carries on. Before, `sample()` stopped the whole run with a raw R error. N is the existing 10% formula; no new rule value.
+- Provisional wording (text only, to be removed when the simulator repair passes its own mark): the report and a new
+  `provisional` column in override.csv say the simulated data were more variable than real data in our tests, so the method
+  choice and the smallest detectable change are provisional.
+
 ## Fixed: four crashes on malformed input (found by a sweep of invented toy bundles)
 
 - A layer whose data file has no rows, or in which no study sample has any counts, stops the run with that reason.
