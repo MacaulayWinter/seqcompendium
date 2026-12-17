@@ -14,13 +14,13 @@ test_that("an empty data file stops the run and says so", {
 })
 
 test_that("a layer in which every sample is zero stops the run and says so", {
-  expect_match(stop_text(edit(toy("planted_da"), SW_C, function(x) { x$value <- "0"; x })), "every sample has a total of 0", fixed = TRUE)
+  expect_match(stop_text(edit(toy("planted_da"), SW_C, function(x) { x$value <- "0"; x })), "no study sample has any counts", fixed = TRUE)
 })
 
 test_that("a sample total above the limit stops the run and names the sample", {
   b <- edit(toy("planted_da"), SW_C, function(x) { x$value[1] <- "1000000000000"; x })
   msg <- stop_text(b)
-  expect_match(msg, "total count of", fixed = TRUE); expect_match(msg, "more than the 1e+09", fixed = TRUE)
+  expect_match(msg, "total count of", fixed = TRUE); expect_match(msg, "more than the 1,000,000,000", fixed = TRUE)
 })
 
 test_that("a sample total at the limit passes the input check", {
@@ -39,5 +39,46 @@ test_that("a table with one feature: the run finishes, and the diversity agreeme
   o <- out_dir(); run_compendium(one_feature(toy("planted_da")), o)
   expect_true(file.exists(file.path(o, "report", "compendium_report.md")))
   f <- file.path(o, "04_agreement", "Q2.csv")
-  expect_false(file.exists(f) && any(utils::read.csv(f)$method_id == "A01"))
+  expect_true(all(is.na(utils::read.csv(f)$p)))
+})
+
+# ---- reviewer changes on 0eda79b --------------------------------------------
+
+only_group <- function(b, value) edit(b, META, function(x) { x$group[x$group != ""] <- value; x })
+reasons <- function(l, q, text) l$caveats[l$question == q & l$status == "not_testable" & grepl(text, l$caveats, fixed = TRUE)]
+
+test_that("no values or one group: every per-group question has a row saying why", {
+  for (v in list(list(b = no_group(toy("planted_da")), text = "has no value for any sample here"),
+                 list(b = only_group(toy("planted_da"), "control"), text = "has only one group here"))) {
+    l <- run_compendium(v$b, out_dir())
+    for (q in c("Q2", "Q3", "Q4", "Q5", "Q7")) expect_gt(length(reasons(l, q, v$text)), 0, label = paste(q, v$text))
+    expect_false(any(duplicated(l$lead_id)))
+  }
+})
+
+test_that("longitudinal design with an empty group column: the per-timepoint rows say why", {
+  l <- run_compendium(no_group(toy("long_planted")), out_dir())
+  for (q in c("Q2", "Q3", "Q4", "Q5", "Q7")) expect_gt(length(reasons(l, q, "has no value")), 0, label = q)
+  expect_true(any(l$question == "Q6" & l$status == "not_testable"))
+})
+
+test_that("study samples all zero stops; counts in control samples do not rescue it", {
+  md <- data.frame(sample = c("s1", "s2", "neg"), kind = c("none", "none", "negative_extraction"))
+  layer <- function(v) list(l = list(spec = list(unit = "count"), features = data.frame(feature = "f"),
+                                     data = data.frame(sample = md$sample, feature = "f", value = v)))
+  has <- function(v) any(grepl("no study sample has any counts", check_layers(layer(v), md, c("s1", "s2"))$stops, fixed = TRUE))
+  expect_true(has(c("0", "0", "0")))
+  expect_true(has(c("0", "0", "7")))
+  expect_false(has(c("0", "5", "0")))
+})
+
+test_that("the limit message is in plain digits", {
+  msg <- stop_text(edit(toy("planted_da"), SW_C, function(x) { x$value[1] <- "3000000000"; x }))
+  expect_match(msg, "1,000,000,000", fixed = TRUE); expect_false(grepl("e+", msg, fixed = TRUE))
+})
+
+test_that("one feature: the Q2 results say the agreement comparison was not run", {
+  o <- out_dir(); run_compendium(one_feature(toy("planted_da")), o)
+  r <- utils::read.csv(file.path(o, "03_results", "Q2_alpha", "results.csv"))
+  expect_true(all(grepl("only one feature", r$caveat)))
 })

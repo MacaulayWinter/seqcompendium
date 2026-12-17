@@ -47,6 +47,8 @@ q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
         tp <- strsplit(cell, "\r", fixed = TRUE)[[1]]
         d <- h[h$timepoint == tp[1] & h$block == tp[2] & !is.na(h[[p]]), , drop = FALSE]
         ref <- lv[1]
+        none <- no_comparison_reason(p, ref, lv, d[[p]])
+        if (!is.null(none)) skipped[[length(skipped) + 1]] <- data.frame(layer = nm, predictor = p, contrast = NA_character_, timepoint = tp[1], block = tp[2], reason = sprintf("%s.", none))
         # A subject twice in one cell breaks the Welch test's independence.
         subj <- if (!is.na(des$subject)) st[[des$subject]][match(d$sample[d$q_order == 0], st$sample)] else character(0)
         paired_cell <- any(duplicated(stats::na.omit(subj)))
@@ -126,5 +128,5 @@ q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
   list(per_sample = if (length(per_sample)) do.call(rbind, per_sample) else NULL,
        results = if (length(res)) do.call(rbind, res) else NULL,
        diagnostics = if (length(diag)) do.call(rbind, diag) else NULL,
-       skipped = if (length(skipped)) do.call(rbind, skipped) else NULL)
+       skipped = bind_rows(skipped))
 }

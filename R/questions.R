@@ -223,6 +223,18 @@ q7_sets <- function(for_q7, layers, screen_drop = list()) {
   list(results = bind_rows(res), agreement = bind_rows(agr), skipped = bind_rows(notes))
 }
 
+ONE_FEATURE_NOTE <- "plug-in diversity comparison not run: the table has only one feature"
+
+# Adds a note to the caveat of the Q2 results whose agreement comparison was not run.
+note_one_feature <- function(res, a2) {
+  if (is.null(res) || is.null(a2)) return(res)
+  by <- c("layer", "predictor", "contrast", "timepoint", "block", "q_order")
+  hit <- do.call(paste, c(res[by], sep = "\r")) %in% do.call(paste, c(a2[a2$note == ONE_FEATURE_NOTE, by], sep = "\r"))
+  if (is.null(res$caveat)) res$caveat <- ""
+  res$caveat[hit] <- ifelse(nzchar(res$caveat[hit] %||% ""), paste(res$caveat[hit], ONE_FEATURE_NOTE, sep = "; "), ONE_FEATURE_NOTE)
+  res
+}
+
 # Q2 agreement set (design C12): plug-in Hill numbers on rarefied counts, compared with a Welch test; directions are
 # on the Hill scale (higher = more diverse). DivNet (A04) was part of this set until the user's decision of 2026-12-09
 # ("Leave marked unused"): it is no longer run, there is no option to turn it back on, and the rule R-DIVNETMAX and
@@ -233,7 +245,10 @@ q2_agreement <- function(units, layers, des = NULL) {
     if (!u$testable || layers[[u$layer]]$spec$unit != "count") next
     key <- unit_key(u); ud <- unit_data(u, layers[[u$layer]], des); m <- round(ud$m); g <- ud$g; a <- g == levels(g)[1]
     m <- m[rowSums(m) > 0, , drop = FALSE]; g <- g[rownames(ud$m) %in% rownames(m)]; a <- g == levels(g)[1]
-    if (ncol(m) < 2L) next   # one feature: every sample has the same diversity, so there is nothing to compare
+    if (ncol(m) < 2L) {   # one feature: every sample has the same diversity, so there is nothing to compare; the rows say so
+      for (qq in 0:2) out[[length(out) + 1]] <- cbind(key, q_order = qq, method_id = "A01", effect = NA_real_, p = NA_real_, note = ONE_FEATURE_NOTE)
+      next
+    }
     set.seed(seed_for(21)); rr <- vegan::rrarefy(m, min(rowSums(m)))
     h <- cbind(`0` = rowSums(rr > 0), `1` = exp(vegan::diversity(rr, "shannon")), `2` = vegan::diversity(rr, "invsimpson"))
     for (qq in 0:2) {

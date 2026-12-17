@@ -4,6 +4,14 @@
 # that level and the reference level only. Time and blocks are never pooled
 # (X0124). A unit that cannot be tested says why.
 
+# Why a predictor gives no comparison in a cell at all, or NULL when some level can be set against the reference.
+no_comparison_reason <- function(p, ref, lv, values) {
+  present <- intersect(lv, unique(values))
+  if (length(setdiff(present, ref))) return(NULL)
+  if (!length(present)) return(sprintf("`%s` has no value for any sample here, so there are no groups to compare", p))
+  sprintf("`%s` has only one group here (%s), so there is nothing to compare it with", p, present)
+}
+
 contrast_units <- function(layers, des, cells) {
   st <- des$study; out <- list()
   for (nm in names(layers)) for (p in des$grouping) {
@@ -19,6 +27,8 @@ contrast_units <- function(layers, des, cells) {
       tb <- strsplit(cell, "\r", fixed = TRUE)[[1]]
       d <- ce[ce$timepoint == tb[1] & ce$block == tb[2] & !is.na(ce[[p]]), , drop = FALSE]
       ref <- lv[1]
+      none <- no_comparison_reason(p, ref, lv, d[[p]])
+      if (!is.null(none)) out[[length(out) + 1]] <- list(layer = nm, predictor = p, contrast = NA, timepoint = tb[1], block = tb[2], testable = FALSE, reason = none)
       for (lvl in setdiff(intersect(lv, unique(d[[p]])), ref)) {
         a <- sort(d$sample[d[[p]] == ref]); b <- sort(d$sample[d[[p]] == lvl])
         subj <- if (!is.na(des$subject)) d[[des$subject]][d$sample %in% c(a, b)] else character(0)

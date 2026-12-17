@@ -3,7 +3,7 @@
 # approved on 2026-10-29. Changing one is a new engine version, logged in
 # CLAUDE.md. These rules decide whether a METHOD suits the data; they never
 # decide what a metadata column is (that comes only from the column guide).
-rules_version: "2026-11-29.1"
+rules_version: "2026-12-17.1"
 rules:
   R-PREV:   {value: 0.10, reason: "Feature kept for per-feature tests if present in at least this share of samples in at least one group", source: "rule of thumb, unverified"}
   R-MINGRP: {value: 3,    reason: "Smallest group size for any test; below it, description and effect sizes only", source: "rule of thumb, unverified"}
@@ -42,3 +42,5 @@ rules:
   R-SCREENMINKEEP: {value: 2, reason: "The screen never applies a filter that would leave fewer than this many features to test (a model needs at least two)", source: "engine convention (safeguard added when writing the code; the design note lists it as a safeguard of criterion 6)"}
   # Added after the review of 2026-11-28 (user decision 2026-11-29).
   R-CALMIN: {value: 90,   reason: "Fewest successful fits, of the R-SIMREP simulated data sets, for a method's false discovery rate to count as calibrated; with fewer it is not calibrated", source: "none: a chosen number (user decision 2026-11-29)"}
+  # Added after the malformed-input sweep of 2026-12-16 (invented toy bundles).
+  R-MAXTOTAL: {value: 1000000000, reason: "Largest total count of one sample. Larger totals stop the run: iNEXT::estimateD peak memory grows with the total (about 8 GB at 1e9, out of memory at 1e12), and vegan::rrarefy, used by the Q2 agreement set, fails silently above 2147483647", source: "engine measurement 2026-12-17 (memory); the rrarefy limit is R's largest integer"}

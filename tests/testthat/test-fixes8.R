@@ -7,7 +7,7 @@ cal <- function(fdr, ok, n = 100) data.frame(method_id = names(fdr), datasets = 
 
 test_that("8a: the floor is R-CALMIN = 90 of the 100 simulated data sets, and the rules version moved", {
   expect_equal(rule("R-CALMIN"), 90); expect_equal(rule("R-SIMREP"), 100)
-  expect_identical(rules()$rules_version, "2026-11-29.1")
+  expect_identical(rules()$rules_version, "2026-12-17.1")
   expect_equal(calib_need(100), 90); expect_equal(calib_need(10), 9); expect_equal(calib_need(6), 6)   # the same share under the test hook
 })
 

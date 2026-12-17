@@ -1,5 +1,11 @@
 # design.R: the design, read only from the column guide (design §2.9, §2.10).
 
+# The samples that are not controls (all of them when no column is declared as sample_control).
+study_samples <- function(md, info) {
+  ctl <- info$column[info$role %in% "sample_control"][1]
+  if (is.na(ctl) || is.null(md[[ctl]])) md$sample else md$sample[md[[ctl]] %in% c("none", NA)]
+}
+
 # Splits study samples from control samples (F8) and names each column's role.
 read_design <- function(md, guide, info) {
   role_of <- function(r) info$column[info$role %in% r]

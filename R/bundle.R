@@ -55,12 +55,9 @@ read_bundle <- function(bundle) {
   list(path = bundle, manifest = man, md = md, guide = guide, layers = layers, inputs = unique(inputs))
 }
 
-# The largest total count of one sample the engine analyses (see the message in check_layers).
-MAX_SAMPLE_COUNT <- 1e9
-
 # Checks each layer against the metadata: units, explicit zeros, sample and
 # feature IDs. Returns the checked layers (numeric values) and the stops.
-check_layers <- function(layers, md) {
+check_layers <- function(layers, md, study = md$sample) {
   stops <- character(0); stop_if <- function(cond, msg) if (isTRUE(cond)) stops <<- c(stops, msg)
   notes <- list()
   for (nm in names(layers)) {
@@ -75,10 +72,10 @@ check_layers <- function(layers, md) {
                                     nm, sum(is.na(d$value)), d$sample[is.na(d$value)][1], d$feature[is.na(d$value)][1]))
     x <- suppressWarnings(as.numeric(d$value))
     if (unit == "count") {
-      # The diversity estimates need memory in proportion to a sample's total count, about 8 GB at 1e9, so a larger total stops here.
-      big <- tapply(x, d$sample, sum); big <- big[!is.na(big) & big > MAX_SAMPLE_COUNT]
-      stop_if(length(big) > 0, sprintf("Layer `%s`: sample %s has a total count of %s, more than the %s the engine can analyse. Check the values in that sample (for example a typing error).",
-                                       nm, names(big)[1], format(big[[1]], scientific = TRUE, digits = 3), format(MAX_SAMPLE_COUNT, scientific = TRUE)))
+      most <- rule("R-MAXTOTAL"); plain <- function(v) format(v, big.mark = ",", scientific = FALSE, trim = TRUE)
+      big <- tapply(x, d$sample, sum); big <- big[!is.na(big) & big > most]
+      stop_if(length(big) > 0, sprintf("Layer `%s`: sample %s has a total count of %s, more than the %s the engine can analyse (its diversity estimates need memory in proportion to the total, about 8 GB at that limit). A total this large often means the values are not read counts (for example scaled or summed values) or include a typing error: check that sample.",
+                                       nm, names(big)[1], plain(big[[1]]), plain(most)))
       bad <- which(!is.na(x) & (x < 0 | x != round(x)))
       stop_if(length(bad) > 0, sprintf("Layer `%s` is declared unit count, but sample %s, feature %s has the value '%s', which is not a whole number 0 or more.", nm, d$sample[bad[1]], d$feature[bad[1]], d$value[bad[1]]))
     }
@@ -110,7 +107,7 @@ check_layers <- function(layers, md) {
     if (unit %in% c("count", "proportion") && !length(stops)) {
       tot <- tapply(x, d$sample, sum)
       empty <- names(tot)[!is.na(tot) & tot == 0]
-      if (length(empty) == length(tot)) stop_if(TRUE, sprintf("Layer `%s`: every sample has a total of 0, so there is nothing to analyse in it.", nm))
+      if (!any(tot[names(tot) %in% study] > 0, na.rm = TRUE)) stop_if(TRUE, sprintf("Layer `%s`: no study sample has any counts, so there is nothing to analyse in it (control samples do not count).", nm))
       if (length(empty)) {
         layers[[nm]]$empty <- empty   # remembered for the contaminant check, where an empty negative control is a clean blank (E2)
         layers[[nm]]$data <- layers[[nm]]$data[!layers[[nm]]$data$sample %in% empty, , drop = FALSE]
