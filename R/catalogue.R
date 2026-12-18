@@ -42,7 +42,9 @@ smallest_group <- function(des) {
   if (!length(des$grouping)) return(NA_integer_)
   cells <- design_cells(des)
   st <- des$study
-  min(vapply(des$grouping, function(p) { tb <- table(st[[p]], paste(cells$timepoint, cells$block)); min(tb[tb > 0]) }, 1L))
+  # A predictor with no value in any sample has no group to count (it is not testable for that reason); it is left out here.
+  n <- vapply(des$grouping, function(p) { tb <- table(st[[p]], paste(cells$timepoint, cells$block)); if (any(tb > 0)) as.integer(min(tb[tb > 0])) else NA_integer_ }, 1L)
+  if (all(is.na(n))) NA_integer_ else min(n, na.rm = TRUE)
 }
 
 # The default for each question and layer (design section 5.2, S1 snapshot),
