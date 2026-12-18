@@ -97,6 +97,13 @@ q2_long <- function(lus, q2_per_sample, des) {
       dat <- data.frame(h = h, time = lu$time, g = lu$g, subject = lu$subject)
       if (!is.null(adj$cov)) dat <- cbind(dat, adj$cov)
       dat <- dat[ok, ]
+      # A Hill number that is the same in every sample (for example richness when every feature is in every sample) gives the
+      # mixed model nothing to fit: lmerTest then fails with a cryptic message about `@` on a matrix. Say so plainly, as the
+      # per-timepoint Welch path does for a constant response. Found by the 2026-12-18 handoff rerun (long16s bundle).
+      if (length(unique(signif(dat$h, 10))) < 2) {
+        note_error("Q2 mixed model", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq), sprintf("Hill q = %d has the same value in every sample, so the mixed model was not fitted and this order has no result rows", qq))
+        next
+      }
       fA <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "time + time:g + (1 | subject)")), dat)), error = caught("Q2 mixed model, group contrasts", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq)))
       fB <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "g + g:time + (1 | subject)")), dat)), error = caught("Q2 mixed model, change contrasts", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq)))
       if (is.null(fA) || is.null(fB)) next

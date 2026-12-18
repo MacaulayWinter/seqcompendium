@@ -13,6 +13,14 @@ Not a release: the engine is not validated and no version is tagged.
   of one sample's denominator from 1e3 to 1e15 on toy bundles: Q4's residual checks fail from about 1000 times the real
   value, and from 1e8 leads are lost and refits fail.
 
+## Fixed: a constant Hill number in a longitudinal layer (found by the 2026-12-18 handoff rerun)
+
+- When a Hill number is the same in every sample (for example richness when every feature is in every sample), the Q2 mixed model
+  is not fitted and `provenance/errors.csv` says so plainly. Before, lmerTest failed (for some constant values, such as 10) with
+  "no applicable method for `@` applied to an object of class matrix". The result is unchanged: that Hill order has no result rows.
+  Whether such an order should instead give `not_testable` rows with a reason (as the cross-sectional Welch path does) is a design
+  question left open.
+
 ## Fixed: a sparse reference group no longer stops the run (D60)
 
 - When fewer features are present in half of the reference samples than the override check needs to plant (10% of the
