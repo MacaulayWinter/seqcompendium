@@ -20,5 +20,9 @@ Not a release: the engine is not validated and no version is tagged.
   an object of class matrix". Now each comparison of that order has one row with status "not testable" and the reason "no
   variation in the Hill number: it has the same value in every sample, so there is nothing to test" (Q2 group contrasts, in
   `03_results/Q2_alpha/results.csv`; Q6 changes, in `03_results/Q6_change/alpha.csv`, where the reason is in the caveat column),
-  and `provenance/errors.csv` also says so. The other Hill orders are unaffected. The single-timepoint Q2 path is unchanged: it
-  already handles a constant Hill number without failing (see the note on that path in the commit message).
+  and `provenance/errors.csv` also says so. The other Hill orders are unaffected. The single-timepoint Q2 path follows the same rule (next item).
+- **This changes a result the engine produced before.** In the single-timepoint Q2 (one timepoint and block), when a Hill number is the
+  same in every sample of a comparison the row is now "not testable" with the same reason. Before, the row was a tested one: effect 0
+  with p = 1 when no covariates applied (Welch path), or a p-value made from rounding noise (effect about 1e-15, p about 0.33 in the
+  test) when the comparison was adjusted for batch or other predictors. Comparisons where the groups are each constant but differ
+  are unchanged ("not testable: no variation within either group"). Decided by the user, 2026-12-18 (W110).

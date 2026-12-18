@@ -35,3 +35,17 @@ test_that("a constant Hill number gives not-testable result rows that say why, a
   lead <- rd(file.path(o, "05_leads", "leads.csv"))
   expect_true(any(lead$status == "not_testable" & (grepl("no variation in the Hill number", lead$caveats, fixed = TRUE))))
 })
+
+# The user's choice B on the single-timepoint path (2026-12-18, W110): when both groups are constant and equal, "not testable", not effect 0 with p = 1.
+# This changes a result the engine produced before.
+test_that("single timepoint: a Hill number that is the same in every sample is not testable, not effect 0 with p = 1", {
+  b <- toy("calib"); keep <- unique(rd(file.path(b, LAYER))$feature)[1:10]
+  edit(b, LAYER, function(x) { x <- x[x$feature %in% keep, ]; x$value <- "5"; x })
+  edit(b, "layers/toy_counts_features.tsv", function(x) x[x$feature %in% keep, , drop = FALSE])
+  o <- out_dir(); run_compendium(b, o)
+  a <- rd(file.path(o, "03_results", "Q2_alpha", "results.csv"))
+  expect_true(nrow(a) >= 1)
+  expect_false(any(a$p == "1"))
+  expect_true(all(a$status == "not_testable"))
+  expect_true(all(grepl("no variation in the Hill number", a$reason, fixed = TRUE)))
+})
