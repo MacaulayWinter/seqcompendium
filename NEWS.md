@@ -1,3 +1,17 @@
+# seqcompendium 0.0.0.9021
+
+Not a release: the engine is not validated and no version is tagged.
+
+## Fixed
+
+- Q3 composition no longer runs out of memory on large studies. The agreement set named the top three SIMPER features with
+  `vegan::simper()`, which builds every between-group sample pair at once, so its memory grew with the number of pairs
+  (measured on invented counts, 1069 features, two equal groups: 1.5 GB at 300 samples, 5.4 GB at 600, 9.4 GB at 800, and a
+  stop at the 10 GB and 12 GB limits at 940 samples; a whole-engine run at 936 samples was killed in this step). The same
+  top three are now found one sample at a time (`simper_top()`), which needs 0.2 GB at 940 samples. The ranking is the same
+  as vegan's (tested), and the CSVs of two invented snapshot runs are byte-identical to the previous version. Other steps
+  may still need more memory at this size; the whole-pipeline memory check is not finished.
+
 # seqcompendium 0.0.0.9020
 
 Not a release: the engine is not validated and no version is tagged.
