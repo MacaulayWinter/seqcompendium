@@ -109,13 +109,13 @@ q3_composition <- function(units, layers, des = NULL) {
     dbc <- vegan::vegdist(rr, "bray")
     set.seed(seed_for(35)); bc <- vegan::adonis2(fml("dbc"), data = dat, permutations = rule("R-PERM"), by = "margin"); bc <- bc[rownames(bc) == "g", , drop = FALSE]
     set.seed(seed_for(36)); an <- vegan::anosim(d, g, permutations = rule("R-PERM"))
-    sp <- summary(vegan::simper(m, g, permutations = 0))[[1]]
+    sp_top <- simper_top(m, g, 3)
     agr[[i]] <- rbind(cbind(key, method_id = "B01", role = "agreement", stat = bc$R2[1], p = bc[["Pr(>F)"]][1], note = "Bray-Curtis on rarefied counts"),
                       cbind(key, method_id = "B14", role = if (primary_mv) "primary" else "agreement", stat = mv[["stat"]], p = mv[["p"]], note = if (bad_den) paste("mvabund not run:", LONG_DEN_REASON) else "mvabund LR test"),
                       cbind(key, method_id = "B06", role = if (primary_mv) "agreement" else "primary", stat = pm$R2[1], p = pm[["Pr(>F)"]][1], note = "PERMANOVA, robust Aitchison"),
                       cbind(key, method_id = "B09", role = "describe_only", stat = an$statistic, p = an$signif, note = "ANOSIM R; sensitive to spread"),
                       cbind(key, method_id = "B17", role = "describe_only", stat = NA, p = NA,
-                            note = sprintf("SIMPER top contributors: %s (picks variable features, not differing ones)", paste(utils::head(rownames(sp), 3), collapse = ", "))))
+                            note = sprintf("SIMPER top contributors: %s (picks variable features, not differing ones)", paste(sp_top, collapse = ", "))))
     pc <- stats::cmdscale(d, k = 2, eig = TRUE); ev <- pc$eig; pos <- sum(ev[ev > 0])   # robust Aitchison need not be Euclidean
     if (!is.finite(bp)) res[[i]]$caveat <- paste(c(res[[i]]$caveat[nzchar(res[[i]]$caveat)], "spread could not be tested (betadisper gave no p-value)"), collapse = "; ")
     # The picture needs two axes. With fewer (for example, identical samples)
