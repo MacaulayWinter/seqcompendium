@@ -109,13 +109,13 @@ q3_composition <- function(units, layers, des = NULL) {
     dbc <- vegan::vegdist(rr, "bray")
     set.seed(seed_for(35)); bc <- vegan::adonis2(fml("dbc"), data = dat, permutations = rule("R-PERM"), by = "margin"); bc <- bc[rownames(bc) == "g", , drop = FALSE]
     set.seed(seed_for(36)); an <- vegan::anosim(d, g, permutations = rule("R-PERM"))
-    sp <- summary(vegan::simper(m, g, permutations = 0))[[1]]
+    sp_top <- simper_top(m, g, 3)
     agr[[i]] <- rbind(cbind(key, method_id = "B01", role = "agreement", stat = bc$R2[1], p = bc[["Pr(>F)"]][1], note = "Bray-Curtis on rarefied counts"),
                       cbind(key, method_id = "B14", role = if (primary_mv) "primary" else "agreement", stat = mv[["stat"]], p = mv[["p"]], note = if (bad_den) paste("mvabund not run:", LONG_DEN_REASON) else "mvabund LR test"),
                       cbind(key, method_id = "B06", role = if (primary_mv) "agreement" else "primary", stat = pm$R2[1], p = pm[["Pr(>F)"]][1], note = "PERMANOVA, robust Aitchison"),
                       cbind(key, method_id = "B09", role = "describe_only", stat = an$statistic, p = an$signif, note = "ANOSIM R; sensitive to spread"),
                       cbind(key, method_id = "B17", role = "describe_only", stat = NA, p = NA,
-                            note = sprintf("SIMPER top contributors: %s (picks variable features, not differing ones)", paste(utils::head(rownames(sp), 3), collapse = ", "))))
+                            note = sprintf("SIMPER top contributors: %s (picks variable features, not differing ones)", paste(sp_top, collapse = ", "))))
     pc <- stats::cmdscale(d, k = 2, eig = TRUE); ev <- pc$eig; pos <- sum(ev[ev > 0])   # robust Aitchison need not be Euclidean
     if (!is.finite(bp)) res[[i]]$caveat <- paste(c(res[[i]]$caveat[nzchar(res[[i]]$caveat)], "spread could not be tested (betadisper gave no p-value)"), collapse = "; ")
     # The picture needs two axes. With fewer (for example, identical samples)
@@ -223,6 +223,18 @@ q7_sets <- function(for_q7, layers, screen_drop = list()) {
   list(results = bind_rows(res), agreement = bind_rows(agr), skipped = bind_rows(notes))
 }
 
+ONE_FEATURE_NOTE <- "plug-in diversity comparison not run: the table has only one feature"
+
+# Adds a note to the caveat of the Q2 results whose agreement comparison was not run.
+note_one_feature <- function(res, a2) {
+  if (is.null(res) || is.null(a2)) return(res)
+  by <- c("layer", "predictor", "contrast", "timepoint", "block", "q_order")
+  hit <- do.call(paste, c(res[by], sep = "\r")) %in% do.call(paste, c(a2[a2$note == ONE_FEATURE_NOTE, by], sep = "\r"))
+  if (is.null(res$caveat)) res$caveat <- ""
+  res$caveat[hit] <- ifelse(nzchar(res$caveat[hit] %||% ""), paste(res$caveat[hit], ONE_FEATURE_NOTE, sep = "; "), ONE_FEATURE_NOTE)
+  res
+}
+
 # Q2 agreement set (design C12): plug-in Hill numbers on rarefied counts, compared with a Welch test; directions are
 # on the Hill scale (higher = more diverse). DivNet (A04) was part of this set until the user's decision of 2026-12-09
 # ("Leave marked unused"): it is no longer run, there is no option to turn it back on, and the rule R-DIVNETMAX and
@@ -233,6 +245,10 @@ q2_agreement <- function(units, layers, des = NULL) {
     if (!u$testable || layers[[u$layer]]$spec$unit != "count") next
     key <- unit_key(u); ud <- unit_data(u, layers[[u$layer]], des); m <- round(ud$m); g <- ud$g; a <- g == levels(g)[1]
     m <- m[rowSums(m) > 0, , drop = FALSE]; g <- g[rownames(ud$m) %in% rownames(m)]; a <- g == levels(g)[1]
+    if (ncol(m) < 2L) {   # one feature: every sample has the same diversity, so there is nothing to compare; the rows say so
+      for (qq in 0:2) out[[length(out) + 1]] <- cbind(key, q_order = qq, method_id = "A01", effect = NA_real_, p = NA_real_, note = ONE_FEATURE_NOTE)
+      next
+    }
     set.seed(seed_for(21)); rr <- vegan::rrarefy(m, min(rowSums(m)))
     h <- cbind(`0` = rowSums(rr > 0), `1` = exp(vegan::diversity(rr, "shannon")), `2` = vegan::diversity(rr, "invsimpson"))
     for (qq in 0:2) {

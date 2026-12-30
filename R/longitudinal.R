@@ -86,6 +86,7 @@ n_at <- function(lu, t, l) sum(lu$time == t & lu$g == l)
 
 # ---- Q2: Hill numbers, linear mixed model (L01) -------------------------------
 
+LONG_CONST_REASON <- "no variation in the Hill number: it has the same value in every sample, so there is nothing to test"
 q2_long <- function(lus, q2_per_sample, des) {
   A <- list(); B <- list(); diag <- list()
   for (lu in lus) {
@@ -97,6 +98,25 @@ q2_long <- function(lus, q2_per_sample, des) {
       dat <- data.frame(h = h, time = lu$time, g = lu$g, subject = lu$subject)
       if (!is.null(adj$cov)) dat <- cbind(dat, adj$cov)
       dat <- dat[ok, ]
+      # A Hill number that is the same in every sample (for example richness when every feature is in every sample) gives the
+      # mixed model nothing to fit: lmerTest then fails with a cryptic message about `@` on a matrix. Do not fit it. Say so in the
+      # error log and give each comparison of this order one "not testable" row that names the reason (the user's choice B,
+      # 2026-12-18). Found by the 2026-12-18 handoff rerun (long16s bundle).
+      if (length(unique(signif(dat$h, 10))) < 2) {
+        note_error("Q2 mixed model", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq), sprintf("Hill q = %d has the same value in every sample, so the mixed model was not fitted and this order has no tested results", qq))
+        g0 <- levels(lu$g)[1]; t0 <- levels(lu$time)[1]
+        for (t in levels(lu$time)) for (l in levels(lu$g)[-1]) if (n_at(lu, t, g0) > 0 && n_at(lu, t, l) > 0)
+          A[[length(A) + 1]] <- data.frame(layer = lu$layer, predictor = lu$predictor, contrast = sprintf("%s vs %s", l, g0), timepoint = t, block = lu$block, q_order = qq,
+                                           n_reference = n_at(lu, t, g0), n_level = n_at(lu, t, l), mean_reference = NA, mean_level = NA, effect = NA_real_, ci_low = NA_real_, ci_high = NA_real_,
+                                           p = NA_real_, status = NA, reason = LONG_CONST_REASON, method_id = "L01", method_role = "default", caveat = "", adjusted_for = "not applicable")
+        for (l in levels(lu$g)) for (t in levels(lu$time)[-1]) {
+          ns <- length(intersect(lu$subject[lu$g == l & lu$time == t0], lu$subject[lu$g == l & lu$time == t]))
+          if (ns > 0) B[[length(B) + 1]] <- data.frame(layer = lu$layer, predictor = lu$predictor, group = l, change = sprintf("%s vs %s", t, t0), block = lu$block, q_order = qq,
+                                                       n_subjects = ns, effect = NA_real_, ci_low = NA_real_, ci_high = NA_real_, p = NA_real_, method_id = "L01", method_role = "default",
+                                                       caveat = LONG_CONST_REASON, adjusted_for = "not applicable")
+        }
+        next
+      }
       fA <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "time + time:g + (1 | subject)")), dat)), error = caught("Q2 mixed model, group contrasts", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq)))
       fB <- tryCatch(suppressMessages(lmerTest::lmer(stats::as.formula(paste("h ~", cov_terms(adj$cov), "g + g:time + (1 | subject)")), dat)), error = caught("Q2 mixed model, change contrasts", sprintf("%s, %s, Hill q = %d", lu$layer, lu$predictor, qq)))
       if (is.null(fA) || is.null(fB)) next

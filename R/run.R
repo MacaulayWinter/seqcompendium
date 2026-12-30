@@ -36,7 +36,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
                         file.path(out, "00_input_check", "column_guide_draft.csv")))
   }
   gc <- check_guide(b$md, b$guide)
-  lc <- check_layers(b$layers, gc$md)
+  lc <- check_layers(b$layers, gc$md, study_samples(gc$md, gc$info))
   bw <- bundle_warnings(b$manifest)   # E1: what the bundle itself warns about
   check <- rbind(data.frame(check = "files named in the manifest", status = "passed", message = "all present"),
                  if (nrow(gc$findings)) data.frame(check = paste("metadata", gc$findings$column), status = gc$findings$status, message = gc$findings$message),
@@ -115,6 +115,7 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
     q2$diagnostics <- q2l$diagnostics
   }
   if (!is.null(q2$results)) q2$results <- agreement_labels(q2$results, a2, c("layer", "predictor", "contrast", "timepoint", "block", "q_order"))
+  q2$results <- note_one_feature(q2$results, a2)
   if (!is.null(q2$diagnostics)) write_csv(q2$diagnostics, file.path(qdir, "diagnostics.csv"))
   if (!is.null(q2$results)) write_csv(q2$results, file.path(qdir, "results.csv"))
   q3 <- timed("Q3 composition (PERMANOVA, mvabund, Bray-Curtis, SIMPER)", q3_composition(units, lc$layers, des))
@@ -152,6 +153,10 @@ run_compendium <- function(bundle, out, overwrite = FALSE, cores = 1L, screen = 
   if (!is.null(q5$results)) q5$results <- agreement_labels(q5$results, q5$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "feature"))
   q7 <- timed("Q7 sets", q7_sets(q4$for_q7, lc$layers, if (long || is.null(scr)) list() else scr$drop))
   # Q7 ranks by Q4's results, so a comparison Q4 could not test for its denominators says the same at each timepoint (E5).
+  # Q7 runs on Q4's per-comparison results, so a predictor with no comparison at all has no Q7 row unless it is added here.
+  no_comp <- bind_rows(lapply(Filter(function(u) !u$testable && is.na(u$contrast %||% NA), units),
+                              function(u) cbind(unit_key(u), reason = u$reason)))
+  q7$skipped <- bind_rows(list(q7$skipped, no_comp))
   if (long) q7$skipped <- bind_rows(list(q7$skipped, long_den_q7(units, q4$no_denominator)))
   else q7$skipped <- bind_rows(list(q7$skipped, snapshot_den_q7(q4$skipped, lc$layers)))
   if (!is.null(q7$results)) q7$results <- agreement_labels(q7$results, q7$agreement, c("layer", "predictor", "contrast", "timepoint", "block", "set_column", "feature"))

@@ -39,6 +39,7 @@ shape_profile <- function(layers, des, cells) {
   ce <- merge(cells, st, by = "sample")
   for (p in des$grouping) {
     tb <- table(ce[[p]], paste(ce$timepoint, ce$block))
+    if (!any(tb > 0)) { add("design", sprintf("smallest_group_%s", p), "no sample has a value", "guide + data"); next }
     add("design", sprintf("smallest_group_%s", p), min(tb[tb > 0]), "guide + data (per group, timepoint and block)")
     n <- min(tb[tb > 0])
     add("design", sprintf("exact_rank_test_p_floor_%s", p), signif(2 / choose(2 * n, n), 3), "computed: two-sided exact Wilcoxon, smallest group vs a group of the same size")
@@ -93,5 +94,8 @@ q1_describe <- function(layers, des, cells) {
     }
   }
   res <- do.call(rbind, out)
+  # No sample has a value for any predictor: nothing to describe by group, and the report says why Q1 is empty.
+  if (is.null(res)) return(data.frame(layer = character(0), predictor = character(0), group = character(0), timepoint = character(0), block = character(0),
+                                      feature = character(0), n_samples = integer(0), prevalence = numeric(0), median = numeric(0), mean = numeric(0)))
   res[order(res$layer, res$predictor, res$feature, res$timepoint, res$block, res$group), ]
 }

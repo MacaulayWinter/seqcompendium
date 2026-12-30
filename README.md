@@ -16,9 +16,9 @@ which negative results are always shown.
 > Q6 (change over time) and Q7 (feature sets). Each has a fixed default method, checked on
 > data simulated from your own controls where there are enough of them; residual checks
 > with written-down fallbacks; alternative methods whose agreement is reported;
-> adjustment for batch and your other predictors; and a leave-one-out check on every
-> lead. Leads are ranked in four tiers. Not validated yet (that is E7): not for real
-> analyses.
+> adjustment for batch and your other predictors; and a leave-one-out check on leads
+> (not yet on every path: several longitudinal paths have none). Leads are ranked in
+> four tiers. Not validated yet (that is E7): not for real analyses.
 
 ## Rules it never breaks
 
@@ -30,7 +30,11 @@ which negative results are always shown.
 - **Timepoints are never pooled.** Every comparison is made within each timepoint and
   block.
 - **Models write CSVs; figures only read them.**
-- **No method is chosen by looking at your data's p-values.**
+- **The p-values of your own comparison are never used to choose a method.** Two other
+  kinds of p-value do move methods today: residual-check tests (a feature, or a whole
+  comparison, moves to a fallback method when a model-fit test fails) and the false-call
+  counts of the check on data simulated from your controls. Both are under review before
+  any release.
 
 ## Try it
 

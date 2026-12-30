@@ -10,6 +10,16 @@ Q4_CANDIDATES <- c("D01", "D09", "D06", "D04", "D17")
 
 simrep <- function() getOption("seqcompendium.simrep", rule("R-SIMREP"))   # the option is a test hook only
 
+# Provisional-result text (2026-12-17 simulator checks: the simulated data were about twice as variable as the real data they were
+# made from). Text only: no method is changed. REMOVE this constant, its column in override.csv and its sentence in the report when the
+# simulator repair has passed its own mark (W99).
+SIM_PROVISIONAL <- "The simulated data used for this check were more variable than real data in our tests. Treat the method choice and the smallest detectable change as provisional."
+
+# Features the check plants: 10% of the reference features, at least one; they are drawn from those present in at least half of the
+# reference samples. A reference group with fewer such features than that cannot be checked (D60).
+plant_need <- function(ref) max(1, round(0.1 * ncol(ref)))
+n_common <- function(ref) sum(colMeans(ref > 0) >= 0.5)
+
 # One simulated comparison at the real group sizes. Planted: 10% of the
 # features present in at least half the reference samples, at fold change 2
 # in the second group, on the absolute scale (shares shift by renormalising).
@@ -17,7 +27,8 @@ simulate_unit <- function(fit, base, libs, ratio, n1, n2, planted, seed, fc = 2)
   set.seed(seed)
   n <- n1 + n2
   common <- which(colMeans(fit$ref > 0) >= 0.5)
-  hit <- if (planted) sort(sample(common, max(1, round(0.1 * ncol(fit$ref))))) else integer(0)
+  # sample.int on the positions: sample(x) of one number draws from 1:x, which would plant a feature that is not common.
+  hit <- if (planted) sort(common[sample.int(length(common), plant_need(fit$ref))]) else integer(0)
   M <- matrix(base, n, length(base), byrow = TRUE)
   if (length(hit)) M[(n1 + 1):n, hit] <- M[(n1 + 1):n, hit] * fc
   M <- M / rowSums(M)
@@ -46,6 +57,8 @@ calibrate_unit <- function(u, layer, ids, unit_index, cores = 1L) {
   if (nrow(ref) < rule("R-MINSIM"))
     return(list(skipped = sprintf("not run: reference group n = %d, fewer than %d (rule R-MINSIM)", nrow(ref), rule("R-MINSIM")), n_ref = nrow(ref)))
   ref <- ref[, colSums(ref) > 0, drop = FALSE]
+  if (n_common(ref) < plant_need(ref))
+    return(list(skipped = sprintf("not run: fewer than %d features present in half of the reference samples (%d found), so there are too few to plant 10%% of the features", plant_need(ref), n_common(ref)), n_ref = nrow(ref)))
   set.seed(seed_for(50))
   midas <- tryCatch(suppressMessages(MIDASim::MIDASim.setup(ref, mode = "parametric")), error = caught_message("override simulator fit", sprintf("%s, %s, timepoint %s, block %s", u$layer, u$contrast, u$timepoint, u$block)))
   if (is.character(midas)) return(list(skipped = sprintf("not run: the simulator could not be fitted to the reference samples (%s)", midas), n_ref = nrow(ref)))
@@ -234,7 +247,7 @@ run_override <- function(units, layers, choices, considered, des, bundle_dir, co
     md <- if (d$final %in% names(FITS)) mde_unit(x$sim, d$final, i, cores) else list(mde = NA_real_, note = "not available: no simulation for this method")
     dec[[i]] <- cbind(key, default_id = ch$final_id, final_id = d$final, decision = d$decision, n_reference = x$n_ref,
                       default_fdr = x$summary$fdr[x$summary$method_id == ch$final_id], limit = rule("R-CAL") * rule("R-FDR"),
-                      datasets = simrep(), caveat = d$caveat, mde_log2 = md$mde, mde_note = md$note,
+                      datasets = simrep(), caveat = d$caveat, mde_log2 = md$mde, mde_note = md$note, provisional = SIM_PROVISIONAL,
                       successful_fits = successful_fits_text(x$summary),
                       default_ok_fits = as.integer(sum((x$summary$datasets - x$summary$failed_fits)[x$summary$method_id == ch$final_id])),
                       fits_needed = as.integer(calib_need(simrep())))

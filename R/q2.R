@@ -47,6 +47,8 @@ q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
         tp <- strsplit(cell, "\r", fixed = TRUE)[[1]]
         d <- h[h$timepoint == tp[1] & h$block == tp[2] & !is.na(h[[p]]), , drop = FALSE]
         ref <- lv[1]
+        none <- no_comparison_reason(p, ref, lv, d[[p]])
+        if (!is.null(none)) skipped[[length(skipped) + 1]] <- data.frame(layer = nm, predictor = p, contrast = NA_character_, timepoint = tp[1], block = tp[2], reason = sprintf("%s.", none))
         # A subject twice in one cell breaks the Welch test's independence.
         subj <- if (!is.na(des$subject)) st[[des$subject]][match(d$sample[d$q_order == 0], st$sample)] else character(0)
         paired_cell <- any(duplicated(stats::na.omit(subj)))
@@ -64,6 +66,10 @@ q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
               r$status <- "not_testable"; r$reason <- "a subject has more than one sample in this timepoint and block; the paired model is built at milestone E5"
             } else if (length(a) < rule("R-MINGRP") || length(b) < rule("R-MINGRP")) {
               r$status <- "not_testable"; r$reason <- sprintf("a group has fewer than %d samples (rule R-MINGRP)", rule("R-MINGRP"))
+            } else if (length(unique(signif(c(a, b), 10))) < 2) {
+              # The Hill number is the same in every sample of this comparison: nothing to test (user's choice B, 2026-12-18; before, effect 0 with p = 1
+              # on the Welch path, or a p-value from rounding noise on the adjusted path).
+              r$status <- "not_testable"; r$reason <- LONG_CONST_REASON
             } else {
               r$effect <- mean(b) - mean(a)
               # Adjusted for batch and the other predictors (D24) when any apply:
@@ -81,7 +87,7 @@ q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
                 tt <- tryCatch(stats::t.test(b, a, var.equal = FALSE), error = caught("Q2 Welch test", sprintf("%s, %s, timepoint %s, block %s, Hill q = %d", nm, r$contrast, tp[1], tp[2], qq)))
                 if (is.null(tt)) {
                   # Both groups constant: no variation to test against.
-                  if (r$effect == 0) { r$p <- 1; r$ci_low <- 0; r$ci_high <- 0 } else { r$status <- "not_testable"; r$reason <- "no variation within either group" }
+                  if (r$effect == 0) { r$status <- "not_testable"; r$reason <- LONG_CONST_REASON } else { r$status <- "not_testable"; r$reason <- "no variation within either group" }
                 } else { r$p <- tt$p.value; r$ci_low <- tt$conf.int[1]; r$ci_high <- tt$conf.int[2] }
               }
             }
@@ -126,5 +132,5 @@ q2_alpha <- function(layers, des, cells, hill = hill_at_equal_coverage) {
   list(per_sample = if (length(per_sample)) do.call(rbind, per_sample) else NULL,
        results = if (length(res)) do.call(rbind, res) else NULL,
        diagnostics = if (length(diag)) do.call(rbind, diag) else NULL,
-       skipped = if (length(skipped)) do.call(rbind, skipped) else NULL)
+       skipped = bind_rows(skipped))
 }
